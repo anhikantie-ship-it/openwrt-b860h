@@ -1,13 +1,73 @@
 #!/bin/sh
-# Pengaturan awal OpenWrt B860H — jalan sekali saat boot pertama.
+# Pengaturan awal OpenWrt B860H - jalan sekali saat boot pertama.
+# Jalur internet: modem USB = WAN, port RJ45 (eth0) = LAN output.
 
 uci set system.@system[0].hostname='B860H'
 uci set system.@system[0].zonename='Asia/Jakarta'
 uci set system.@system[0].timezone='WIB-7'
 uci commit system
 
-# Bahasa LuCI: Indonesia (paket luci-i18n-base-id ikut terpasang)
+# Bahasa LuCI Indonesia bila paketnya tersedia
 uci set luci.main.lang='id'
 uci commit luci
+
+# --- LAN: port RJ45 (eth0) sebagai output internet ---
+for s in $(uci show network | sed -n "s/^network\.\(@device\[[0-9]*\]\)\.name='br-lan'.*/\1/p"); do
+  uci -q delete network.$s.ports
+  uci add_list network.$s.ports='eth0'
+done
+uci -q delete network.lan
+uci set network.lan='interface'
+uci set network.lan.proto='static'
+uci set network.lan.device='br-lan'
+uci set network.lan.ipaddr='192.168.1.1'
+uci set network.lan.netmask='255.255.255.0'
+uci set network.lan.ip6assign='60'
+
+# --- WAN: modem USB (QMI/MBIM via ModemManager) ---
+# Sesuaikan APN dengan provider di LuCI bila bukan 'internet'.
+uci -q delete network.wan
+uci set network.wan='interface'
+uci set network.wan.proto='modemmanager'
+uci set network.wan.apn='internet'
+uci set network.wan.iptype='ipv4v6'
+uci set network.wan.metric='10'
+
+# Modem Hilink/RNDIS/tethering USB (usb0) via DHCP
+uci -q delete network.wan_usb
+uci set network.wan_usb='interface'
+uci set network.wan_usb.proto='dhcp'
+uci set network.wan_usb.device='usb0'
+uci set network.wan_usb.metric='20'
+
+uci -q delete network.wan6
+uci set network.wan6='interface'
+uci set network.wan6.proto='dhcpv6'
+uci set network.wan6.device='@wan'
+uci commit network
+
+# --- DHCP server untuk user LAN ---
+uci set dhcp.lan='dhcp'
+uci set dhcp.lan.interface='lan'
+uci set dhcp.lan.start='100'
+uci set dhcp.lan.limit='150'
+uci set dhcp.lan.leasetime='12h'
+uci -q delete dhcp.lan.ignore
+uci commit dhcp
+
+# --- Firewall: NAT LAN ke WAN modem USB ---
+for s in $(uci show firewall | sed -n "s/^firewall\.\(@zone\[[0-9]*\]\)\.name='wan'.*/\1/p"); do
+  uci -q delete firewall.$s.network
+  uci add_list firewall.$s.network='wan'
+  uci add_list firewall.$s.network='wan_usb'
+  uci add_list firewall.$s.network='wan6'
+  uci set firewall.$s.masq='1'
+  uci set firewall.$s.mtu_fix='1'
+done
+uci commit firewall
+
+# Monitoring pemakaian bandwidth
+/etc/init.d/vnstat enable 2>/dev/null || true
+/etc/init.d/nlbwmon enable 2>/dev/null || true
 
 exit 0
