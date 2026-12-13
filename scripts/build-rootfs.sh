@@ -33,10 +33,10 @@ rm -f "${IB_FILE}" sha256sums
 echo "==> Atur output hanya rootfs.tar.gz"
 cd "${IB_DIR}"
 sed -i \
-  -e 's|^CONFIG_TARGET_ROOTFS_CPIOGZ=.*|# CONFIG_TARGET_ROOTFS_CPIOGZ is not set|' \
-  -e 's|^CONFIG_TARGET_ROOTFS_EXT4FS=.*|# CONFIG_TARGET_ROOTFS_EXT4FS is not set|' \
-  -e 's|^CONFIG_TARGET_ROOTFS_SQUASHFS=.*|# CONFIG_TARGET_ROOTFS_SQUASHFS is not set|' \
-  -e 's|^CONFIG_TARGET_IMAGES_GZIP=.*|# CONFIG_TARGET_IMAGES_GZIP is not set|' \
+  -e 's/^CONFIG_TARGET_ROOTFS_CPIOGZ=.*/# CONFIG_TARGET_ROOTFS_CPIOGZ is not set/' \
+  -e 's/^CONFIG_TARGET_ROOTFS_EXT4FS=.*/# CONFIG_TARGET_ROOTFS_EXT4FS is not set/' \
+  -e 's/^CONFIG_TARGET_ROOTFS_SQUASHFS=.*/# CONFIG_TARGET_ROOTFS_SQUASHFS is not set/' \
+  -e 's/^CONFIG_TARGET_IMAGES_GZIP=.*/# CONFIG_TARGET_IMAGES_GZIP is not set/' \
   .config
 grep -q '^CONFIG_TARGET_ROOTFS_TARGZ=y' .config || \
   echo 'CONFIG_TARGET_ROOTFS_TARGZ=y' >> .config
@@ -68,11 +68,32 @@ for asset in assets:
                                f"packages/{asset['name']}")
 PYEOF
 
+echo "==> Unduh OpenClash (tunnel/proxy internet)"
+python3 - <<'PYEOF'
+import json, urllib.request
+
+api = "https://api.github.com/repos/vernesong/OpenClash/releases/latest"
+req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build"})
+release = json.load(urllib.request.urlopen(req))
+print(f"    OpenClash {release['tag_name']}")
+
+use_apk = "CONFIG_USE_APK=y" in open(".config").read()
+ext = ".apk" if use_apk else ".ipk"
+assets = [a for a in release["assets"]
+          if a["name"].startswith("luci-app-openclash") and a["name"].endswith(ext)]
+if not assets:
+    raise SystemExit(f"Tidak ada aset OpenClash {ext} pada release {release['tag_name']}")
+for asset in assets:
+    print(f"    unduh {asset['name']}")
+    urllib.request.urlretrieve(asset["browser_download_url"],
+                               f"packages/{asset['name']}")
+PYEOF
+
 # ImageBuilder versi APK mengharuskan hash di nama file dipisah "~"
 for f in packages/*.apk; do
-  [[ -e "${f}" ]] || continue
-  new="$(echo "${f}" | sed -E 's/\.([a-f0-9]{7}\.apk)/~\1/')"
-  [[ "${f}" == "${new}" ]] || mv -f "${f}" "${new}"
+  [[ -e "$f" ]] || continue
+  new="$(echo "$f" | sed -E 's/\.([a-f0-9]{7})\.apk$/~\1/')"
+  [[ "$f" == "$new" ]] || mv -f "$f" "$new"
 done
 
 echo "==> Siapkan overlay files/"
