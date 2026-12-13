@@ -1,0 +1,72 @@
+# Daftar paket firmware OpenWrt B860H — satu paket per baris.
+# Baris diawali # adalah komentar. Tambah/hapus paket di sini,
+# lalu jalankan ulang workflow "Build OpenWrt B860H".
+# Nama paket harus ada di repo resmi OpenWrt versi yang dipilih,
+# kalau tidak build akan gagal dengan pesan paket tidak ditemukan.
+
+# --- Web UI (LuCI) ---
+luci
+luci-theme-bootstrap
+luci-i18n-base-id
+luci-app-firewall
+luci-app-package-manager
+luci-app-ttyd
+# Install/update firmware ke eMMC dari web UI (diunduh script build)
+luci-app-amlogic
+
+# --- Jaringan ---
+luci-app-sqm
+sqm-scripts
+luci-app-upnp
+luci-app-ddns
+ddns-scripts
+luci-app-wol
+luci-app-wireguard
+wireguard-tools
+ppp
+ppp-mod-pppoe
+luci-proto-ppp
+luci-proto-ipv6
+
+# --- Pantau & statistik ---
+luci-app-statistics
+luci-app-nlbwmon
+
+# --- USB storage & filesystem ---
+block-mount
+kmod-usb-storage
+kmod-usb-storage-uas
+kmod-fs-ext4
+kmod-fs-vfat
+kmod-fs-exfat
+e2fsprogs
+resize2fs
+dosfstools
+fdisk
+parted
+lsblk
+
+# --- USB-to-LAN & dongle WiFi USB ---
+kmod-usb-net
+kmod-usb-net-rtl8152
+kmod-usb-net-asix-ax88179
+kmod-mt7601u
+kmod-rtl8xxxu
+kmod-ath9k-htc
+
+# --- Alat bantu ---
+bash
+curl
+wget-ssl
+ca-bundle
+htop
+nano
+ethtool
+iperf3
+jq
+unzip
+tar
+gzip
+xz-utils
+zstd
+zoneinfo-asia
