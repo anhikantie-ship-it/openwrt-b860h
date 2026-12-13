@@ -1,0 +1,13 @@
+#!/bin/sh
+# Pengaturan awal OpenWrt B860H — jalan sekali saat boot pertama.
+
+uci set system.@system[0].hostname='B860H'
+uci set system.@system[0].zonename='Asia/Jakarta'
+uci set system.@system[0].timezone='WIB-7'
+uci commit system
+
+# Bahasa LuCI: Indonesia (paket luci-i18n-base-id ikut terpasang)
+uci set luci.main.lang='id'
+uci commit luci
+
+exit 0
