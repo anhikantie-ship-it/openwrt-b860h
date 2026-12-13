@@ -1,0 +1,108 @@
+name: Build OpenWrt B860H
+
+on:
+  workflow_dispatch:
+    inputs:
+      openwrt_version:
+        description: "Versi OpenWrt resmi"
+        required: true
+        default: "25.12.6"
+        type: choice
+        options:
+          - "25.12.6"
+          - "24.10.8"
+      kernel:
+        description: "Seri kernel ophub (default ophub 6.12.y)"
+        required: true
+        default: "6.12.y"
+        type: choice
+        options:
+          - "6.1.y"
+          - "6.6.y"
+          - "6.12.y"
+          - "6.18.y"
+      board:
+        description: "Varian STB (B860H v1 = s905x-b860h, B860H V5 = s905x2-b860h-v5)"
+        required: true
+        default: "s905x-b860h"
+        type: choice
+        options:
+          - "s905x-b860h"
+          - "s905x2-b860h-v5"
+      lan_ip:
+        description: "IP default LAN"
+        required: true
+        default: "192.168.1.1"
+      publish_release:
+        description: "Terbitkan hasil sebagai GitHub Release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-b860h
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build firmware ${{ inputs.board }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependensi ImageBuilder
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y build-essential libncurses-dev zlib1g-dev \
+            gawk git gettext libssl-dev xsltproc rsync wget unzip python3 \
+            zstd file curl ca-certificates
+
+      - name: Build rootfs OpenWrt ${{ inputs.openwrt_version }}
+        run: ./scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
+
+      - name: Paketkan untuk ${{ inputs.board }} (ophub, commit di-pin)
+        uses: ophub/amlogic-s9xxx-openwrt@57230c295951abe0f0cf93e1c9df08e392f6346a
+        with:
+          openwrt_path: output/*rootfs.tar.gz
+          openwrt_board: ${{ inputs.board }}
+          openwrt_kernel: ${{ inputs.kernel }}
+          auto_kernel: "true"
+          kernel_repo: ophub/kernel
+          kernel_usage: stable
+          openwrt_ip: ${{ inputs.lan_ip }}
+          builder_name: anhikantie-ship-it
+
+      - name: Kumpulkan hasil + checksum
+        run: |
+          mkdir -p dist
+          cp -v "${PACKAGED_OUTPUTPATH}"/*.img.gz dist/ 2>/dev/null || \
+            cp -v "${PACKAGED_OUTPUTPATH}"/* dist/
+          cp -v output/*rootfs.tar.gz dist/ || true
+          cd dist && sha256sum * > sha256sums.txt && ls -lh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-b860h-firmware
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Terbitkan GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="b860h-${{ inputs.openwrt_version }}-$(date +%Y%m%d-%H%M)"
+          gh release create "${tag}" dist/* \
+            --title "OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})" \
+            --notes "Firmware OpenWrt ${{ inputs.openwrt_version }}, kernel ${{ inputs.kernel }}, board ${{ inputs.board }}.
+          IP default: ${{ inputs.lan_ip }} — user root, password umumnya 'password' (segera ganti).
+          Panduan flash: docs/FLASHING.md di repo ini."
