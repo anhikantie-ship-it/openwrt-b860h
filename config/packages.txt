@@ -7,7 +7,7 @@
 # --- Web UI (LuCI) ---
 luci
 luci-theme-bootstrap
-luci-i18n-base-id
+# luci-i18n-base-id
 luci-app-firewall
 luci-app-package-manager
 luci-app-ttyd
@@ -21,7 +21,7 @@ luci-app-upnp
 luci-app-ddns
 ddns-scripts
 luci-app-wol
-luci-app-wireguard
+luci-proto-wireguard
 wireguard-tools
 ppp
 ppp-mod-pppoe
