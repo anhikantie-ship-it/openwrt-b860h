@@ -88,7 +88,7 @@ kmod-usb-net-cdc-ether
 kmod-usb-net-cdc-ncm
 kmod-usb-net-rndis
 kmod-usb-net-qmi-wwan
-kmod-usb-net-mbim
+# kmod-usb-net-mbim
 kmod-usb-net-huawei-cdc-ncm
 kmod-usb-net-ipheth
 kmod-usb-serial
