@@ -70,3 +70,34 @@ gzip
 xz-utils
 zstd
 zoneinfo-asia
+
+# --- OpenClash: tunnel / proxy internet (diunduh script build) ---
+luci-app-openclash
+ruby
+ruby-yaml
+ipset
+kmod-nft-tproxy
+
+# --- Limit bandwidth/pemakaian per user ---
+# QoS: batasi kecepatan per user/host; pantau pemakaian via nlbwmon
+luci-app-qos
+
+# --- Sumber internet: modem USB (QMI/MBIM/NCM/RNDIS) ---
+# WAN provider PPPoE/DHCP sudah di bagian PPP di atas
+kmod-usb-net-cdc-ether
+kmod-usb-net-cdc-ncm
+kmod-usb-net-rndis
+kmod-usb-net-qmi-wwan
+kmod-usb-net-mbim
+kmod-usb-net-huawei-cdc-ncm
+kmod-usb-net-ipheth
+kmod-usb-serial
+kmod-usb-serial-option
+kmod-usb-serial-wwan
+usb-modeswitch
+uqmi
+umbim
+luci-proto-qmi
+luci-proto-mbim
+luci-proto-ncm
+comgt
