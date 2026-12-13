@@ -65,7 +65,7 @@ jobs:
             zstd file curl ca-certificates
 
       - name: Build rootfs OpenWrt ${{ inputs.openwrt_version }}
-        run: ./scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
+        run: bash scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
 
       - name: Paketkan untuk ${{ inputs.board }} (ophub, commit di-pin)
         uses: ophub/amlogic-s9xxx-openwrt@57230c295951abe0f0cf93e1c9df08e392f6346a
