@@ -98,10 +98,10 @@ done
 
 echo "==> Siapkan overlay files/"
 rm -rf files
-cp -r "${ROOT}/files" files
+cp -r "${ROOT}/files" files; chmod +x files/etc/init.d/b860h-wifi files/usr/lib/b860h-wifi-ap.sh 2>/dev/null || true
 
-echo "==> Baca daftar paket config/packages.txt"
-PACKAGES="$(grep -vE '^\s*(#|$)' "${ROOT}/config/packages.txt" | tr '\n' ' ')"
+echo "==> Baca daftar paket ${PACKAGES_FILE:-config/packages.txt}"
+PACKAGES="$(grep -vE '^\s*(#|$)' "${ROOT}/${PACKAGES_FILE:-config/packages.txt}" | tr '\n' ' ')"
 echo "    ${PACKAGES}"
 
 echo "==> Build image (make image)"
