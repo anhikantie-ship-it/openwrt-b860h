@@ -98,7 +98,7 @@ done
 
 echo "==> Siapkan overlay files/"
 rm -rf files
-cp -r "${ROOT}/files" files; chmod +x files/etc/init.d/b860h-wifi files/usr/lib/b860h-wifi-ap.sh 2>/dev/null || true
+cp -r "${ROOT}/files" files; chmod +x files/etc/init.d/b860h-wifi files/usr/lib/b860h-wifi-ap.sh files/etc/uci-defaults/* 2>/dev/null || true; mkdir -p files/etc/rc.d; ln -sf ../init.d/b860h-wifi files/etc/rc.d/S99b860h-wifi
 
 [[ "${PACKAGES_FILE:-}" == *packages-ani.txt ]] && cp -r "${ROOT}/files-ani/." files/ && chmod +x files/etc/uci-defaults/99-z-ani; echo "==> Baca daftar paket ${PACKAGES_FILE:-config/packages.txt}"
 PACKAGES="$(grep -vE '^\s*(#|$)' "${ROOT}/${PACKAGES_FILE:-config/packages.txt}" | tr '\n' ' ')"
