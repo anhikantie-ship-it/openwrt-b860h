@@ -99,8 +99,11 @@ jobs:
           sudo mkdir -p /mnt/bootcheck
           sudo mount "${loop}p1" /mnt/bootcheck
           find /mnt/bootcheck -maxdepth 3 -type f | sort
-          test -f /mnt/bootcheck/aml_autoscript
-          conf=$(find /mnt/bootcheck -name extlinux.conf | head -n1)
+          test -f /mnt/bootcheck/s905_autoscript
+          test -f /mnt/bootcheck/uEnv.txt
+          cat /mnt/bootcheck/uEnv.txt
+          grep -qi "b860h" /mnt/bootcheck/uEnv.txt
+          conf=/mnt/bootcheck/uEnv.txt
           test -n "$conf"
           cat "$conf"
           grep -qi "b860h" "$conf"
