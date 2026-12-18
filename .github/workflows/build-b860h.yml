@@ -12,9 +12,9 @@ on:
           - "25.12.6"
           - "24.10.8"
       kernel:
-        description: "Seri kernel ophub (default ophub 6.12.y)"
+        description: "Seri kernel ophub (B860H v1 RAM 1GB: pakai 6.1.y, kernel 6.12.y gagal booting)"
         required: true
-        default: "6.12.y"
+        default: "6.1.y"
         type: choice
         options:
           - "6.1.y"
@@ -88,6 +88,25 @@ jobs:
             cp -v "${PACKAGED_OUTPUTPATH}"/* dist/
           cp -v output/*rootfs.tar.gz dist/ || true
           cd dist && sha256sum * > sha256sums.txt && ls -lh
+
+      - name: Verifikasi isi image (boot partition)
+        run: |
+          set -euo pipefail
+          img=$(ls dist/*.img.gz | head -n1)
+          echo "Memeriksa $img"
+          gzip -dc "$img" > /tmp/check.img
+          loop=$(sudo losetup --find --show --partscan /tmp/check.img)
+          sudo mkdir -p /mnt/bootcheck
+          sudo mount "${loop}p1" /mnt/bootcheck
+          find /mnt/bootcheck -maxdepth 3 -type f | sort
+          test -f /mnt/bootcheck/aml_autoscript
+          conf=$(find /mnt/bootcheck -name extlinux.conf | head -n1)
+          test -n "$conf"
+          cat "$conf"
+          grep -qi "b860h" "$conf"
+          ls /mnt/bootcheck/u-boot*
+          sudo umount /mnt/bootcheck
+          sudo losetup -d "$loop"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
