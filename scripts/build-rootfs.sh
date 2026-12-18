@@ -44,10 +44,10 @@ grep -q '^CONFIG_TARGET_ROOTFS_TARGZ=y' .config || \
 echo "==> Unduh luci-app-amlogic (install/update eMMC dari web UI)"
 mkdir -p packages
 python3 - <<'PYEOF'
-import json, urllib.request
+import json, os, urllib.request
 
 api = "https://api.github.com/repos/ophub/luci-app-amlogic/releases?per_page=30"
-req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build"})
+req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build", **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
 releases = json.load(urllib.request.urlopen(req))
 
 # Ambil release "-js" terbaru (varian JavaScript, untuk LuCI modern)
@@ -70,10 +70,10 @@ PYEOF
 
 echo "==> Unduh OpenClash (tunnel/proxy internet)"
 python3 - <<'PYEOF'
-import json, urllib.request
+import json, os, urllib.request
 
 api = "https://api.github.com/repos/vernesong/OpenClash/releases/latest"
-req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build"})
+req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build", **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
 release = json.load(urllib.request.urlopen(req))
 print(f"    OpenClash {release['tag_name']}")
 
