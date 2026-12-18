@@ -4,7 +4,9 @@ Firmware OpenWrt siap build untuk STB **ZTE B860H** (Amlogic **S905X**),
 dibangun otomatis lewat GitHub Actions:
 
 1. **ImageBuilder resmi OpenWrt** (target `armsr/armv8`) membuat rootfs
-   dengan daftar paket di [`config/packages.txt`](config/packages.txt).
+   dengan daftar paket di [`config/packages.txt`](config/packages.txt)
+   (varian `full`) atau [`config/packages-lite.txt`](config/packages-lite.txt)
+   (varian `lite`).
 2. Rootfs dipaketkan menjadi image bootable untuk B860H memakai action
    [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt)
    (di-pin ke commit tertentu, bukan `@main`).
@@ -21,15 +23,31 @@ dibangun otomatis lewat GitHub Actions:
 Salah pilih varian bisa membuat STB tidak mau boot. Lihat label di bawah
 STB dan/atau cek SoC dari firmware Android aslinya sebelum build/flash.
 
+## Login & WiFi default
+
+| Akses | Nilai default |
+|---|---|
+| LuCI / SSH | `http://192.168.1.1`, user `root`, password `password` |
+| WiFi AP internal (rtl8189es) | SSID `B860H-WiFi`, password `b860h1234`, channel 6 |
+
+**Segera ganti keduanya setelah instalasi pertama.** Password root diganti
+di System → Administration. SSID/password WiFi internal diubah lewat SSH di
+`/etc/config/b860h-wifi`, lalu jalankan `/etc/init.d/b860h-wifi restart`
+(driver staging rtl8189fs/es tidak tampil sebagai radio di LuCI, jadi AP
+dijalankan oleh layanan `b860h-wifi` via hostapd dan di-bridge ke LAN).
+
 ## Cara build (GitHub Actions)
 
 1. Buka tab **Actions** repo ini → workflow **Build OpenWrt B860H** →
    **Run workflow**.
 2. Pilihan yang tersedia:
-   - `openwrt_version` — versi OpenWrt resmi (default `25.12.6`, seri yang masih didukung; `24.10.8` sudah EOL).
-   - `kernel` — seri kernel ophub (default `6.12.y`).
+   - `openwrt_version` — versi OpenWrt resmi (default `25.12.6`).
+   - `kernel` — seri kernel ophub (default **`6.1.y`**; untuk B860H v1
+     RAM 1 GB seri ini yang terbukti booting, `6.12.y` dilaporkan gagal).
    - `board` — `s905x-b860h` (default) atau `s905x2-b860h-v5`.
    - `lan_ip` — IP default LAN (default `192.168.1.1`).
+   - `variant` — `full` (default, tunnel lengkap) atau `lite` (inti saja:
+     LuCI, modem USB, WiFi AP internal, WireGuard).
    - `publish_release` — centang bila hasil build mau diterbitkan sebagai
      GitHub Release; bila tidak, hasil hanya jadi artifact workflow.
 3. Tunggu build selesai (±15–30 menit), unduh artifact
@@ -47,71 +65,62 @@ Panduan lengkap ada di [`docs/FLASHING.md`](docs/FLASHING.md). Ringkasnya:
    [balenaEtcher](https://etcher.balena.io/) atau [Rufus](https://rufus.ie/).
 2. Colok ke STB, tahan tombol reset (di dalam lubang AV) sambil colok
    adaptor daya, lepas setelah beberapa detik.
-3. Sambungkan kabel LAN ke STB, buka `http://192.168.1.1`.
-   Login user `root`, password umumnya `password` (bila kosong, langsung
-   Enter). **Segera ganti password** di System → Administration.
+3. Sambungkan kabel LAN ke STB (atau sambung WiFi `B860H-WiFi`),
+   buka `http://192.168.1.1`. Login user `root`, password `password`.
+   **Segera ganti password** di System → Administration.
 4. Tes dulu dari microSD. Kalau sudah yakin, install permanen ke eMMC
    lewat menu **System → Amlogic Service → Install OpenWrt**, pilih
    perangkat B860H. Jangan cabut daya selama proses.
 
-## Isi firmware
+## Isi firmware (varian full)
 
 Paket bawaan (detail & cara mengubah: [`config/packages.txt`](config/packages.txt)):
 
-- LuCI bahasa Indonesia + tema Bootstrap
+- LuCI tema Bootstrap (bahasa bawaan/auto — paket bahasa Indonesia
+  `luci-i18n-base-id` tidak tersedia di feed resmi 25.12.6)
 - `luci-app-amlogic` — install/update ke eMMC dari web UI
-- Firewall, SQM (anti bufferbloat), UPnP, DDNS, Wake-on-LAN
-- WireGuard (client/server), PPPoE
-- TTYD (terminal di browser), statistik & nlbwmon (pantau bandwidth)
-- Dukungan USB storage, filesystem ext4/vfat/exFAT, USB-to-LAN
-  (RTL8152/ASIX), dan dongle WiFi USB umum (MT7601, RTL8xxx, AR9271)
-- Zona waktu Asia/Jakarta, hostname `B860H`
+- **WiFi AP internal rtl8189es** aktif saat boot (SSID `B860H-WiFi`),
+  plus driver dongle WiFi USB (MT7601U, rtl8xxxu, ath9k-htc)
+- **Tunnel/proxy**: OpenClash, **Tailscale** (`luci-app-tailscale-community`),
+  **sing-box**, WireGuard, OpenVPN
+- **AdGuard Home** (`luci-app-adguardhome`) — terpasang tetapi **tidak
+  diaktifkan otomatis** agar tidak bentrok dengan dnsmasq di port 53;
+  aktifkan manual dari LuCI bila perlu
+- PassWall dan Nikki **tidak** disertakan karena tidak ada di feed resmi
+  OpenWrt 25.12.6 (tidak dipaksakan dari sumber tidak resmi)
+- Modem USB (QMI/MBIM/Hilink) sebagai WAN, SQM, UPnP, DDNS, Wake-on-LAN,
+  nlbwmon, USB storage, alat bantu (bash, curl, htop, nano, iperf3, dll.)
 
-WiFi internal B860H umumnya **tidak terdeteksi** OpenWrt; gunakan kabel
-LAN atau dongle WiFi USB. Satu port LAN bawaan + USB-to-LAN bisa jadi
-router WAN/LAN terpisah.
+Varian `lite` hanya berisi inti di atas tanpa OpenClash/Tailscale/
+AdGuard Home/sing-box (lihat `config/packages-lite.txt`).
+
+## Jaringan default
+
+- **WAN**: modem USB (ModemManager, APN `internet` — sesuaikan dengan
+  provider di LuCI) dan modem Hilink/RNDIS/tethering USB (`usb0`, DHCP).
+- **LAN**: port RJ45 `eth0` + WiFi AP internal, IP `192.168.1.1`,
+  DHCP `192.168.1.100`–`192.168.1.249`.
+- Zona waktu `Asia/Jakarta`, hostname `B860H`.
 
 ## Struktur repo
 
-```
-.github/workflows/build-b860h.yml   Workflow build firmware
-config/packages.txt                 Daftar paket firmware (edit di sini)
-scripts/build-rootfs.sh             Download+verifikasi ImageBuilder, build rootfs
-files/etc/uci-defaults/99-b860h     Pengaturan awal (hostname, zona waktu, bahasa)
-docs/FLASHING.md                    Panduan flash, backup eMMC, pemulihan
-```
-
-## Build lokal (opsional)
-
-Di Ubuntu/Debian:
-
-```bash
-sudo apt-get install -y build-essential libncurses-dev zlib1g-dev gawk \
-  git gettext libssl-dev xsltproc rsync wget unzip python3 zstd file curl
-./scripts/build-rootfs.sh 25.12.6
-# rootfs jadi di output/*rootfs.tar.gz
-```
-
-Rootfs itu masih harus dipaketkan untuk B860H (kernel + u-boot + DTB)
-memakai [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt):
-`sudo ./remake -b s905x-b860h -k 6.12.y` dengan rootfs ditaruh di folder
-`openwrt-armsr/`. Cara termudah tetap lewat GitHub Actions di atas.
-
-## Keamanan & lisensi
-
-- ImageBuilder diunduh dari `downloads.openwrt.org` dan **diverifikasi
-  checksum SHA256** sebelum diekstrak (lihat `scripts/build-rootfs.sh`).
-- Action pemaketan ophub di-pin ke commit
-  `57230c295951abe0f0cf93e1c9df08e392f6346a`.
-- `luci-app-amlogic` diunduh dari release resmi
-  [ophub/luci-app-amlogic](https://github.com/ophub/luci-app-amlogic).
-- OpenWrt berlisensi GPL-2.0; proyek ophub juga GPL-2.0. Script dan
-  konfigurasi di repo ini bebas dipakai/diubah.
-- Flash firmware pihak ketiga berisiko brick dan menghilangkan garansi.
-  Backup dulu sistem eMMC asli (lihat panduan) dan tanggung risiko sendiri.
+- `.github/workflows/build-b860h.yml` — workflow build + release.
+- `config/packages.txt` / `config/packages-lite.txt` — daftar paket.
+- `scripts/build-rootfs.sh` — unduh ImageBuilder, buat rootfs
+  (termasuk mengunduh OpenClash & luci-app-amlogic).
+- `files/` — overlay rootfs: konfigurasi awal
+  (`etc/uci-defaults/99-b860h`), AP WiFi internal
+  (`etc/init.d/b860h-wifi`, `etc/config/b860h-wifi`,
+  `etc/modules.d/rtl8189fs`).
+- `docs/FLASHING.md` — panduan flash & install ke eMMC.
 
 ## Referensi
 
-- [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt) — pemaketan OpenWrt untuk STB Amlogic
-- [OpenWrt ImageBuilder](https://openwrt.org/docs/guide-user/additional-software/imagebuilder)
-- [Unduhan resmi OpenWrt](https://downloads.openwrt.org/releases/)
+- [OpenWrt](https://openwrt.org/) — firmware & ImageBuilder resmi.
+- [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt)
+  — pemaketan image & kernel untuk Amlogic S9xxx.
+- [vernesong/OpenClash](https://github.com/vernesong/OpenClash) — tunnel/proxy.
+
+Fitur di repo ini terinspirasi konsep firmware STB sejenis (AP WiFi internal,
+paket tunnel, varian lite); kodenya ditulis sendiri dari dokumentasi dan
+paket resmi di atas, bukan menyalin kode proyek lain.
