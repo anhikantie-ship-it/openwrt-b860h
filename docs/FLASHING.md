@@ -122,11 +122,11 @@ umumnya dipertahankan, tapi tetap backup config dulu di
   kernel **6.1.y**. Pastikan nama file image mengandung `k6.1.`
   (mis. `openwrt_amlogic_s905x-b860h_k6.1.x_*.img.gz`), bukan `k6.12.`.
 - **DTB / extlinux.conf**: di partisi BOOT pada microSD, file
-  `extlinux/extlinux.conf` harus menunjuk dtb
+  `uEnv.txt` harus menunjuk dtb
   `meson-gxl-s905x-b860h.dtb` untuk B860H v1. Workflow build kini
   memverifikasi ini otomatis sebelum rilis diterbitkan.
-- **aml_autoscript / u-boot**: partisi BOOT harus berisi
-  `aml_autoscript` dan file `u-boot*`. Tanpa itu STB tidak akan
+- **s905_autoscript / u-boot**: partisi BOOT harus berisi
+  `s905_autoscript` dan file `u-boot*`. Tanpa itu STB tidak akan
   beralih boot dari microSD meski tombol reset ditahan.
 - **Cara memicu boot**: tahan tombol reset di lubang AV **sebelum**
   mencolok adaptor, tahan 5-10 detik setelah daya masuk, lalu lepas.
