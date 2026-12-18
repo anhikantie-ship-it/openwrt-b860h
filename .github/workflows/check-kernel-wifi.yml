@@ -1,0 +1,53 @@
+name: Cek modul WiFi kernel ophub
+
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_series:
+        description: "Seri kernel ophub yang diperiksa"
+        required: true
+        default: "6.1.y"
+        type: choice
+        options:
+          - 6.1.y
+          - 6.12.y
+          - 5.15.y
+          - 5.10.y
+          - 6.6.y
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Periksa modul 8189 di tarball kernel
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Unduh tarball kernel ophub terbaru untuk seri ini
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERIES: ${{ inputs.kernel_series }}
+        run: |
+          set -euo pipefail
+          prefix="${SERIES%.y}"
+          asset=$(gh api repos/ophub/kernel/releases/tags/kernel_stable --jq '.assets[].name' \
+            | grep -E "^${prefix//./\\.}\.[0-9]+\.tar\.gz$" | sort -V | tail -n 1)
+          echo "Asset kernel: ${asset}"
+          test -n "${asset}"
+          curl -fL -o kernel.tar.gz "https://github.com/ophub/kernel/releases/download/kernel_stable/${asset}"
+          tar -tzf kernel.tar.gz > isi-tarball.txt
+          echo "== Jumlah berkas: $(wc -l < isi-tarball.txt)"
+          echo "== Modul WiFi / cfg80211 / dtb b860h di tarball:"
+          grep -Ei '8189|cfg80211|mac80211|brcmfmac|8723|8821|b860h' isi-tarball.txt || echo "TIDAK ADA yang cocok"
+          echo "== Semua modul wireless:"
+          grep -E 'wireless/.*\.ko' isi-tarball.txt || echo "tidak ada modul wireless"
+          mkdir -p ekstrak
+          tar -xzf kernel.tar.gz -C ekstrak --wildcards '*config*' 2>/dev/null || true
+          echo "== Baris config terkait 8189/cfg80211:"
+          grep -RhoE 'CONFIG_[A-Z0-9_]*(8189|CFG80211|MAC80211)[A-Z0-9_]*=[ymn]' ekstrak 2>/dev/null | sort -u || echo "config tidak ditemukan di tarball"
+          {
+            echo "### Kernel ophub ${asset}"
+            echo '```'
+            grep -Ei '8189|cfg80211|mac80211|b860h' isi-tarball.txt || echo "TIDAK ADA modul 8189/cfg80211/dtb b860h"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
