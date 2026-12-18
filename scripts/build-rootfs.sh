@@ -31,7 +31,7 @@ mv "openwrt-imagebuilder-${VERSION}-armsr-armv8.Linux-x86_64" "${IB_DIR}"
 rm -f "${IB_FILE}" sha256sums
 
 echo "==> Atur output hanya rootfs.tar.gz"
-cd "${IB_DIR}"
+cd "${IB_DIR}"; python3 -c "import pathlib; p=pathlib.Path('Makefile'); s=p.read_text(); q=chr(39); old='grep openwrt:abiversion | awk -F= '+q+'{print '+chr(36)*2+'2}'+q; new='tr '+q+' '+q+' '+q+chr(92)+'n'+q+' | grep '+q+'^openwrt:abiversion='+q+' | cut -d= -f2'; print('patch GetABISuffix ImageBuilder:', old in s); p.write_text(s.replace(old,new))"
 sed -i \
   -e 's/^CONFIG_TARGET_ROOTFS_CPIOGZ=.*/# CONFIG_TARGET_ROOTFS_CPIOGZ is not set/' \
   -e 's/^CONFIG_TARGET_ROOTFS_EXT4FS=.*/# CONFIG_TARGET_ROOTFS_EXT4FS is not set/' \
