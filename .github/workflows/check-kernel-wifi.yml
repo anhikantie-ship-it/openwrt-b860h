@@ -23,7 +23,7 @@ jobs:
     name: Periksa modul 8189 di tarball kernel
     runs-on: ubuntu-24.04
     steps:
-      - name: Unduh tarball kernel ophub terbaru untuk seri ini
+      - name: Unduh dan periksa tarball kernel ophub
         env:
           GH_TOKEN: ${{ github.token }}
           SERIES: ${{ inputs.kernel_series }}
@@ -35,16 +35,23 @@ jobs:
           echo "Asset kernel: ${asset}"
           test -n "${asset}"
           curl -fL -o kernel.tar.gz "https://github.com/ophub/kernel/releases/download/kernel_stable/${asset}"
-          tar -tzf kernel.tar.gz > isi-tarball.txt
-          echo "== Jumlah berkas: $(wc -l < isi-tarball.txt)"
-          echo "== Modul WiFi / cfg80211 / dtb b860h di tarball:"
+          mkdir -p ekstrak isi
+          tar -xzf kernel.tar.gz -C ekstrak
+          echo "== Isi tingkat atas:"
+          find ekstrak -maxdepth 2 -type f | sort
+          : > isi-tarball.txt
+          for f in $(find ekstrak -name '*.tar.gz' | sort); do
+            echo "== Daftar isi ${f}:"
+            tar -tzf "$f" >> isi-tarball.txt
+            tar -xzf "$f" -C isi
+          done
+          echo "== Jumlah berkas di tarball bersarang: $(wc -l < isi-tarball.txt)"
+          echo "== Modul WiFi / cfg80211 / dtb b860h:"
           grep -Ei '8189|cfg80211|mac80211|brcmfmac|8723|8821|b860h' isi-tarball.txt || echo "TIDAK ADA yang cocok"
           echo "== Semua modul wireless:"
           grep -E 'wireless/.*\.ko' isi-tarball.txt || echo "tidak ada modul wireless"
-          mkdir -p ekstrak
-          tar -xzf kernel.tar.gz -C ekstrak --wildcards '*config*' 2>/dev/null || true
-          echo "== Baris config terkait 8189/cfg80211:"
-          grep -RhoE 'CONFIG_[A-Z0-9_]*(8189|CFG80211|MAC80211)[A-Z0-9_]*=[ymn]' ekstrak 2>/dev/null | sort -u || echo "config tidak ditemukan di tarball"
+          echo "== Baris config terkait 8189/cfg80211/mac80211:"
+          grep -RhoE 'CONFIG_[A-Z0-9_]*(8189|CFG80211|MAC80211)[A-Z0-9_]*=[ymn]' isi 2>/dev/null | sort -u || echo "config tidak ditemukan"
           {
             echo "### Kernel ophub ${asset}"
             echo '```'
