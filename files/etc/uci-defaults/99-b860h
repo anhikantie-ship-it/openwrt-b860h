@@ -1,14 +1,19 @@
 #!/bin/sh
 # Pengaturan awal OpenWrt B860H - jalan sekali saat boot pertama.
-# Jalur internet: modem USB = WAN, port RJ45 (eth0) = LAN output.
+# Jalur internet: modem USB = WAN, port RJ45 (eth0) = LAN output,
+# WiFi internal rtl8189es = AP "B860H-WiFi" (lihat /etc/config/b860h-wifi).
 
 uci set system.@system[0].hostname='B860H'
 uci set system.@system[0].zonename='Asia/Jakarta'
 uci set system.@system[0].timezone='WIB-7'
 uci commit system
 
-# Bahasa LuCI Indonesia bila paketnya tersedia
-uci set luci.main.lang='id'
+# Password root default yang pasti (ganti setelah login pertama):
+#   user: root   password: password
+printf 'password\npassword\n' | passwd root >/dev/null 2>&1
+
+# luci-i18n-base-id tidak ada di feed resmi 25.12.6, jadi bahasa auto.
+uci set luci.main.lang='auto'
 uci commit luci
 
 # --- LAN: port RJ45 (eth0) sebagai output internet ---
@@ -46,7 +51,7 @@ uci set network.wan6.proto='dhcpv6'
 uci set network.wan6.device='@wan'
 uci commit network
 
-# --- DHCP server untuk user LAN ---
+# --- DHCP server untuk user LAN + WiFi ---
 uci set dhcp.lan='dhcp'
 uci set dhcp.lan.interface='lan'
 uci set dhcp.lan.start='100'
@@ -66,8 +71,17 @@ for s in $(uci show firewall | sed -n "s/^firewall\.\(@zone\[[0-9]*\]\)\.name='w
 done
 uci commit firewall
 
+# --- AP WiFi internal rtl8189es/fs ---
+chmod +x /etc/init.d/b860h-wifi 2>/dev/null
+/etc/init.d/b860h-wifi enable 2>/dev/null || true
+
 # Monitoring pemakaian bandwidth
 /etc/init.d/vnstat enable 2>/dev/null || true
 /etc/init.d/nlbwmon enable 2>/dev/null || true
+
+# Tailscale siap login (tailscale up) dari LuCI/SSH.
+/etc/init.d/tailscale enable 2>/dev/null || true
+# AdGuard Home sengaja TIDAK diaktifkan otomatis agar tidak bentrok
+# dengan dnsmasq di port 53. Aktifkan manual dari LuCI bila perlu.
 
 exit 0
