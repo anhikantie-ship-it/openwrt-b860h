@@ -29,7 +29,6 @@ luci-proto-ppp
 luci-proto-ipv6
 
 # --- Pantau & statistik ---
-luci-app-statistics
 luci-app-nlbwmon
 
 # --- USB storage & filesystem ---
@@ -113,14 +112,7 @@ nftables
 # DHCP server/client IPv4+IPv6
 odhcpd
 odhcp6c
-# Monitoring: grafik statistik + pemakaian bandwidth per user
-luci-app-statistics
-collectd-mod-cpu
-collectd-mod-interface
-collectd-mod-load
-collectd-mod-memory
-collectd-mod-network
-collectd-mod-rrdtool
+# Monitoring: pemakaian bandwidth per user
 luci-app-vnstat2
 vnstat2
 # Modem USB otomatis (QMI/MBIM) sebagai WAN
