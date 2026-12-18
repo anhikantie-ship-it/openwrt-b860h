@@ -129,7 +129,7 @@ paket resmi di atas, bukan menyalin kode proyek lain.
 
 Berbasis konfigurasi sebelum peniruan Mutiara-Wrt, dipangkas seringan mungkin, tanpa Tailscale/sing-box/OpenVPN. Isi wajib: OpenClash + xray-core, QoS/SQM, net monitor (nlbwmon, vnstat2, luci-app-statistics), AdGuard Home, fungsi MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema LuCI Argon sebagai default, dan AP WiFi internal rtl8189es aktif (SSID `B860H-WiFi` / `b860h1234`).
 
-- Login LuCI/SSH: `root` / `root` di `192.168.1.1` (segera ganti password).
+- Login LuCI/SSH: `root` / `root` di `192.168.11.1` (segera ganti password).
 - WAN modem USB: colok modem; pakai interface `wan` (ModemManager, sesuaikan APN di Network > Interfaces > wan) atau `wan_usb` DHCP untuk modem RNDIS/HiLink. Driver QMI/MBIM/RNDIS + usb-modeswitch sudah termasuk.
 - WAN ISP PPPoE/DHCP: di LuCI buat/ubah interface dengan proto PPPoE (isi username/password ISP) atau DHCP client pada port ethernet USB (`eth1`), lalu masukkan ke firewall zone `wan`.
 - Build: Actions > Build OpenWrt B860H > Run workflow, `variant=ani`, `publish_release=true`.
