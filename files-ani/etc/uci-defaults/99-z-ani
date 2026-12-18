@@ -1,0 +1,11 @@
+#!/bin/sh
+# Varian ani: tema Argon sebagai default LuCI + password root/root.
+# Dijalankan setelah 99-b860h (nama 99-z-ani) agar tidak tertimpa.
+if [ -d /www/luci-static/argon ]; then
+  uci set luci.main.mediaurlbase='/luci-static/argon'
+  uci commit luci
+fi
+printf 'root\nroot\n' | passwd root >/dev/null 2>&1
+uci set system.@system[0].hostname='B860H-Ani'
+uci commit system
+exit 0
