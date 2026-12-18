@@ -33,7 +33,7 @@ on:
         description: "IP default LAN"
         required: true
         default: "192.168.1.1"
-      variant: {description: "Varian paket: full (tunnel lengkap) atau lite (inti saja)", required: true, default: "full", type: choice, options: ["full", "lite"]}
+      variant: {description: "Varian paket: full (tunnel lengkap) lite (inti saja), atau ani (ringan)", required: true, default: "full", type: choice, options: ["full", "lite"]}
       publish_release:
         description: "Terbitkan hasil sebagai GitHub Release"
         required: false
@@ -68,7 +68,7 @@ jobs:
       - name: Build rootfs OpenWrt ${{ inputs.openwrt_version }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: PACKAGES_FILE=$([ "${{ inputs.variant }}" = "lite" ] && echo config/packages-lite.txt || echo config/packages.txt) bash scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
+        run: PACKAGES_FILE=$([ "${{ inputs.variant }}" = "full" ] && echo config/packages.txt || echo config/packages-${{ inputs.variant }}.txt) bash scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
 
       - name: Paketkan untuk ${{ inputs.board }} (ophub, commit di-pin)
         uses: ophub/amlogic-s9xxx-openwrt@57230c295951abe0f0cf93e1c9df08e392f6346a
@@ -129,5 +129,5 @@ jobs:
           gh release create "${tag}" dist/* \
             --title "OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})" \
             --notes "Firmware OpenWrt ${{ inputs.openwrt_version }}, kernel ${{ inputs.kernel }}, board ${{ inputs.board }}.
-          IP default: ${{ inputs.lan_ip }} — user root, password 'password' (segera ganti). WiFi AP internal: SSID B860H-WiFi, password b860h1234. Varian: ${{ inputs.variant }}.
+          IP default: ${{ inputs.lan_ip }} — user root, password: varian ani root/root, varian lain root/password (segera ganti). Varian ani ringan berbasis konfigurasi sebelum peniruan Mutiara-Wrt, tanpa Tailscale/sing-box/OpenVPN: OpenClash+xray-core, QoS/SQM, net monitor (nlbwmon/vnstat2/luci-app-statistics), AdGuard Home, MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema Argon default. Setting WAN modem USB: colok modem, pakai interface wan (ModemManager, sesuaikan APN di Network > Interfaces > wan) atau wan_usb DHCP untuk modem RNDIS/HiLink; driver QMI/MBIM/RNDIS + usb-modeswitch sudah termasuk. Setting WAN ISP: di LuCI buat/ubah interface proto PPPoE (isi username/password ISP) atau DHCP client pada port ethernet USB (eth1), masukkan ke firewall zone wan. WiFi AP internal: SSID B860H-WiFi, password b860h1234. Varian: ${{ inputs.variant }}.
           Panduan flash: docs/FLASHING.md di repo ini."
