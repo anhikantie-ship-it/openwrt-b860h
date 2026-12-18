@@ -113,3 +113,25 @@ umumnya dipertahankan, tapi tetap backup config dulu di
 
 - [ophub/amlogic-s9xxx-openwrt](https://github.com/ophub/amlogic-s9xxx-openwrt)
 - [Dokumentasi OpenWrt](https://openwrt.org/docs/start)
+
+
+## Troubleshooting: tidak bisa booting dari microSD
+
+- **Kernel**: B860H v1 (S905X, RAM 1GB) diketahui gagal booting dengan
+  kernel ophub seri baru (mis. 6.12.y); build default repo ini memakai
+  kernel **6.1.y**. Pastikan nama file image mengandung `k6.1.`
+  (mis. `openwrt_amlogic_s905x-b860h_k6.1.x_*.img.gz`), bukan `k6.12.`.
+- **DTB / extlinux.conf**: di partisi BOOT pada microSD, file
+  `extlinux/extlinux.conf` harus menunjuk dtb
+  `meson-gxl-s905x-b860h.dtb` untuk B860H v1. Workflow build kini
+  memverifikasi ini otomatis sebelum rilis diterbitkan.
+- **aml_autoscript / u-boot**: partisi BOOT harus berisi
+  `aml_autoscript` dan file `u-boot*`. Tanpa itu STB tidak akan
+  beralih boot dari microSD meski tombol reset ditahan.
+- **Cara memicu boot**: tahan tombol reset di lubang AV **sebelum**
+  mencolok adaptor, tahan 5-10 detik setelah daya masuk, lalu lepas.
+  Coba juga port USB lain, microSD lain (class 10), dan adaptor daya
+  yang sehat; LED merah terus tanpa aktivitas LAN biasanya berarti
+  kernel/dtb tidak cocok atau microSD tidak terbaca.
+- Jangan install ke eMMC sebelum OpenWrt terbukti jalan normal dari
+  microSD dan backup eMMC asli sudah dibuat.
