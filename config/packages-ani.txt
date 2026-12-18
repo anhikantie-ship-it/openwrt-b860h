@@ -34,7 +34,7 @@ sqm-scripts
 kmod-sched-cake
 luci-app-qos
 qos-scripts
-nft-qos
+# nft-qos tidak ada di feed 25.12.6; QoS via luci-app-qos + SQM
 mwan3
 luci-app-mwan3
 coova-chilli
