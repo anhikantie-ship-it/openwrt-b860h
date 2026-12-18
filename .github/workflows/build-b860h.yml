@@ -33,6 +33,7 @@ on:
         description: "IP default LAN"
         required: true
         default: "192.168.1.1"
+      variant: {description: "Varian paket: full (tunnel lengkap) atau lite (inti saja)", required: true, default: "full", type: choice, options: ["full", "lite"]}
       publish_release:
         description: "Terbitkan hasil sebagai GitHub Release"
         required: false
@@ -67,7 +68,7 @@ jobs:
       - name: Build rootfs OpenWrt ${{ inputs.openwrt_version }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
+        run: PACKAGES_FILE=$([ "${{ inputs.variant }}" = "lite" ] && echo config/packages-lite.txt || echo config/packages.txt) bash scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
 
       - name: Paketkan untuk ${{ inputs.board }} (ophub, commit di-pin)
         uses: ophub/amlogic-s9xxx-openwrt@57230c295951abe0f0cf93e1c9df08e392f6346a
@@ -124,9 +125,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="b860h-${{ inputs.openwrt_version }}-$(date +%Y%m%d-%H%M)"
+          tag="b860h-${{ inputs.openwrt_version }}-${{ inputs.variant }}-$(date +%Y%m%d-%H%M)"
           gh release create "${tag}" dist/* \
             --title "OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})" \
             --notes "Firmware OpenWrt ${{ inputs.openwrt_version }}, kernel ${{ inputs.kernel }}, board ${{ inputs.board }}.
-          IP default: ${{ inputs.lan_ip }} — user root, password umumnya 'password' (segera ganti).
+          IP default: ${{ inputs.lan_ip }} — user root, password 'password' (segera ganti). WiFi AP internal: SSID B860H-WiFi, password b860h1234. Varian: ${{ inputs.variant }}.
           Panduan flash: docs/FLASHING.md di repo ini."
