@@ -65,6 +65,8 @@ jobs:
             zstd file curl ca-certificates
 
       - name: Build rootfs OpenWrt ${{ inputs.openwrt_version }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/build-rootfs.sh "${{ inputs.openwrt_version }}"
 
       - name: Paketkan untuk ${{ inputs.board }} (ophub, commit di-pin)
