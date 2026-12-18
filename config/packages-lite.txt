@@ -1,0 +1,30 @@
+# Varian LITE: inti saja (LuCI, modem USB, WiFi AP internal, WireGuard).
+# Tanpa OpenClash/Tailscale/AdGuard Home/sing-box agar image ringan.
+# Dipilih lewat input "variant" pada workflow Build OpenWrt B860H.
+luci
+luci-theme-bootstrap
+luci-app-firewall
+luci-app-package-manager
+luci-app-ttyd
+luci-app-amlogic
+wpad-mbedtls
+iw
+iwinfo
+wireless-regdb
+luci-proto-wireguard
+wireguard-tools
+ppp
+ppp-mod-pppoe
+luci-proto-ppp
+luci-proto-ipv6
+block-mount
+kmod-usb-storage
+kmod-fs-ext4
+kmod-fs-vfat
+e2fsprogs
+bash
+curl
+ca-bundle
+htop
+nano
+zoneinfo-asia
