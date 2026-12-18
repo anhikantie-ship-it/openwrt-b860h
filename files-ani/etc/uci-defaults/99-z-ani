@@ -8,4 +8,4 @@ fi
 printf 'root\nroot\n' | passwd root >/dev/null 2>&1
 uci set system.@system[0].hostname='B860H-Ani'
 uci commit system
-exit 0
+uci set network.lan.ipaddr='192.168.11.1'; uci commit network; exit 0
