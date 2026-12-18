@@ -3,16 +3,28 @@
 # lalu jalankan ulang workflow "Build OpenWrt B860H".
 # Nama paket harus ada di repo resmi OpenWrt versi yang dipilih,
 # kalau tidak build akan gagal dengan pesan paket tidak ditemukan.
+# Catatan 25.12.6: PassWall dan Nikki TIDAK ada di feed resmi,
+# jadi tidak dipaksakan. Alternatif tunnel resmi: OpenClash
+# (diunduh script build), Tailscale, sing-box, WireGuard, OpenVPN.
 
 # --- Web UI (LuCI) ---
 luci
 luci-theme-bootstrap
-# luci-i18n-base-id
+# luci-i18n-base-id tidak tersedia di feed resmi 25.12.6,
+# jadi LuCI memakai bahasa bawaan (Inggris/auto).
 luci-app-firewall
 luci-app-package-manager
 luci-app-ttyd
 # Install/update firmware ke eMMC dari web UI (diunduh script build)
 luci-app-amlogic
+
+# --- WiFi AP (internal rtl8189es + dongle USB) ---
+# Driver rtl8189es berasal dari kernel ophub; paket ini menyediakan
+# hostapd/wpad untuk mode AP yang dijalankan files/etc/init.d/b860h-wifi.
+wpad-mbedtls
+iw
+iwinfo
+wireless-regdb
 
 # --- Jaringan ---
 luci-app-sqm
@@ -27,6 +39,15 @@ ppp
 ppp-mod-pppoe
 luci-proto-ppp
 luci-proto-ipv6
+
+# --- Tunnel / VPN / DNS (feed resmi 25.12.6) ---
+tailscale
+luci-app-tailscale-community
+sing-box
+adguardhome
+luci-app-adguardhome
+openvpn-openssl
+luci-app-openvpn
 
 # --- Pantau & statistik ---
 luci-app-nlbwmon
@@ -75,46 +96,3 @@ luci-app-openclash
 ruby
 ruby-yaml
 ipset
-kmod-nft-tproxy
-
-# --- Limit bandwidth/pemakaian per user ---
-# QoS: batasi kecepatan per user/host; pantau pemakaian via nlbwmon
-luci-app-qos
-
-# --- Sumber internet: modem USB (QMI/MBIM/NCM/RNDIS) ---
-# WAN provider PPPoE/DHCP sudah di bagian PPP di atas
-kmod-usb-net-cdc-ether
-kmod-usb-net-cdc-ncm
-kmod-usb-net-rndis
-kmod-usb-net-qmi-wwan
-# kmod-usb-net-mbim
-kmod-usb-net-huawei-cdc-ncm
-kmod-usb-net-ipheth
-kmod-usb-serial
-kmod-usb-serial-option
-kmod-usb-serial-wwan
-usb-modeswitch
-uqmi
-umbim
-luci-proto-qmi
-luci-proto-mbim
-luci-proto-ncm
-comgt
-
-# --- Ala MikroTik: hotspot, queue, firewall, DHCP, monitoring ---
-# Hotspot/captive portal (CoovaChilli), aktifkan & atur user di LuCI
-luci-app-coovachilli
-coova-chilli
-# Queue tree / QoS sudah ada: luci-app-sqm + luci-app-qos di atas
-# Firewall (nftables/fw4)
-firewall4
-nftables
-# DHCP server/client IPv4+IPv6
-odhcpd
-odhcp6c
-# Monitoring: pemakaian bandwidth per user
-luci-app-vnstat2
-vnstat2
-# Modem USB otomatis (QMI/MBIM) sebagai WAN
-luci-proto-modemmanager
-modemmanager
