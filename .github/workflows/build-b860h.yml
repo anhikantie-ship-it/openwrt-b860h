@@ -12,12 +12,13 @@ on:
           - "25.12.6"
           - "24.10.8"
       kernel:
-        description: "Seri kernel ophub (B860H v1 RAM 1GB: pakai 6.1.y, kernel 6.12.y gagal booting)"
+        description: "Seri kernel ophub (ani WiFi internal: pakai 5.15.y yang memuat modul 8189fs; 6.1.y/6.12.y tidak memuat driver 8189; 6.12.y gagal booting di v1 RAM 1GB)"
         required: true
         default: "6.1.y"
         type: choice
         options:
           - "6.1.y"
+          - "5.15.y"
           - "6.6.y"
           - "6.12.y"
           - "6.18.y"
@@ -109,6 +110,15 @@ jobs:
           cat "$conf"
           grep -qi "b860h" "$conf"
           ls /mnt/bootcheck/u-boot*
+          sudo mkdir -p /mnt/rootcheck
+          sudo mount "${loop}p2" /mnt/rootcheck
+          echo "== Modul 8189 di rootfs:"
+          sudo find /mnt/rootcheck/lib/modules -iname '*8189*' | tee /tmp/mod8189.txt
+          ls -l /mnt/rootcheck/etc/rc.d/S99b860h-wifi || true
+          cat /mnt/rootcheck/etc/modules.d/rtl8189fs || true
+          grep -n wan_eth1 /mnt/rootcheck/etc/uci-defaults/99-z-ani || true
+          if [ "${{ inputs.variant }}" = "ani" ] && [ ! -s /tmp/mod8189.txt ]; then echo "::error::Varian ani tanpa modul 8189fs/es (kernel ${{ inputs.kernel }}) - WiFi internal tidak akan naik, pakai kernel 5.15.y"; exit 1; fi
+          sudo umount /mnt/rootcheck
           sudo umount /mnt/bootcheck
           sudo losetup -d "$loop"
 
@@ -129,5 +139,5 @@ jobs:
           gh release create "${tag}" dist/* \
             --title "OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})" \
             --notes "Firmware OpenWrt ${{ inputs.openwrt_version }}, kernel ${{ inputs.kernel }}, board ${{ inputs.board }}.
-          IP default: ${{ inputs.lan_ip }} — user root, IP LAN varian ani 192.168.11.1 dengan login root/root, varian lain 192.168.1.1 root/password (segera ganti). Varian ani ringan berbasis konfigurasi sebelum peniruan Mutiara-Wrt, tanpa Tailscale/sing-box/OpenVPN: OpenClash+xray-core, QoS/SQM, net monitor (nlbwmon/vnstat2; luci-app-statistics tidak tersedia lengkap di feed 25.12.6), AdGuard Home, MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema Argon default. Setting WAN modem USB: colok modem, pakai interface wan (ModemManager, sesuaikan APN di Network > Interfaces > wan) atau wan_usb DHCP untuk modem RNDIS/HiLink; driver QMI/MBIM/RNDIS + usb-modeswitch sudah termasuk. Setting WAN ISP: di LuCI buat/ubah interface proto PPPoE (isi username/password ISP) atau DHCP client pada port ethernet USB (eth1), masukkan ke firewall zone wan. WiFi AP internal: SSID B860H-WiFi, password b860h1234. Varian: ${{ inputs.variant }}.
+          IP default: ${{ inputs.lan_ip }} — user root, Varian ani: port LAN STB eth0 = LAN 192.168.11.1 DHCP server (login root/root), eth0 bukan WAN. WAN lewat USB: modem USB usb0 atau adaptor USB-to-LAN eth1 sebagai DHCP client; untuk PPPoE ubah proto interface wan_eth1 menjadi pppoe di LuCI lalu isi username/password. WiFi internal SSID B860H-WiFi (password b860h1234) memakai modul 8189fs yang hanya ada di kernel ophub 5.15.y; kernel 6.1.y/6.12.y tidak memuat driver 8189 sehingga SSID tidak muncul. Bila chip unit ternyata 8189ES, WiFi internal belum terverifikasi tanpa uji fisik (cek dmesg | grep -i 8189), varian lain 192.168.1.1 root/password (segera ganti). Varian ani ringan berbasis konfigurasi sebelum peniruan Mutiara-Wrt, tanpa Tailscale/sing-box/OpenVPN: OpenClash+xray-core, QoS/SQM, net monitor (nlbwmon/vnstat2; luci-app-statistics tidak tersedia lengkap di feed 25.12.6), AdGuard Home, MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema Argon default. Setting WAN modem USB: colok modem, pakai interface wan (ModemManager, sesuaikan APN di Network > Interfaces > wan) atau wan_usb DHCP untuk modem RNDIS/HiLink; driver QMI/MBIM/RNDIS + usb-modeswitch sudah termasuk. Setting WAN ISP: di LuCI buat/ubah interface proto PPPoE (isi username/password ISP) atau DHCP client pada port ethernet USB (eth1), masukkan ke firewall zone wan. WiFi AP internal: SSID B860H-WiFi, password b860h1234. Varian: ${{ inputs.variant }}.
           Panduan flash: docs/FLASHING.md di repo ini."
