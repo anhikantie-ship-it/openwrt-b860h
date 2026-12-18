@@ -28,7 +28,7 @@ nlbwmon
 luci-app-nlbwmon
 vnstat2
 luci-app-vnstat2
-luci-app-statistics
+# luci-app-statistics tidak dipakai: dependensi collectd-mod-* tidak ada di feed 25.12.6
 luci-app-sqm
 sqm-scripts
 kmod-sched-cake
