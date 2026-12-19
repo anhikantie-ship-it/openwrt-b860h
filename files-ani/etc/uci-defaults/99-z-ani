@@ -85,8 +85,11 @@ done
 chmod +x /usr/lib/ip-limit.sh /etc/init.d/ip-limit 2>/dev/null
 [ -x /etc/init.d/ip-limit ] && /etc/init.d/ip-limit enable
 
-# WiFi internal: pastikan layanannya aktif sejak boot pertama.
-[ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi enable
+# WiFi internal OFF secara default (permintaan Ani; AP memakai
+# WR200N/eksternal). Driver dan script tetap ada: nyalakan manual
+# dengan /etc/init.d/b860h-wifi enable && /etc/init.d/b860h-wifi start
+[ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi disable
+[ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi stop 2>/dev/null || true
 
 # --- Manajemen Muse via Tailscale (tailnet pribadi Ani) ---
 # Tailscale TIDAK di-login-kan dari firmware dan tidak ada auth key
