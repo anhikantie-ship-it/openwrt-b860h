@@ -63,6 +63,31 @@ done
 # WiFi internal: pastikan layanannya aktif sejak boot pertama.
 [ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi enable
 
+# --- Manajemen Muse via Tailscale (tailnet pribadi Ani) ---
+# Tailscale TIDAK di-login-kan dari firmware dan tidak ada auth key
+# yang ditanam: Ani login sendiri dari LuCI (menu Tailscale) setelah
+# flash. SSH hanya dibuka untuk perangkat di tailnet Ani (zona
+# tailscale, port 22), TIDAK dibuka ke WAN/internet.
+chmod 600 /etc/dropbear/authorized_keys 2>/dev/null
+/etc/init.d/dropbear enable 2>/dev/null || true
+/etc/init.d/tailscale enable 2>/dev/null || true
+# Zona firewall khusus interface tailscale0.
+uci -q delete firewall.tailscale
+uci set firewall.tailscale='zone'
+uci set firewall.tailscale.name='tailscale'
+uci set firewall.tailscale.device='tailscale0'
+uci set firewall.tailscale.input='REJECT'
+uci set firewall.tailscale.output='ACCEPT'
+uci set firewall.tailscale.forward='REJECT'
+# Izinkan SSH (port 22) hanya dari zona tailscale.
+uci -q delete firewall.allow_muse_ssh_tailscale
+uci set firewall.allow_muse_ssh_tailscale='rule'
+uci set firewall.allow_muse_ssh_tailscale.name='Allow-Muse-SSH-Tailscale'
+uci set firewall.allow_muse_ssh_tailscale.src='tailscale'
+uci set firewall.allow_muse_ssh_tailscale.proto='tcp'
+uci set firewall.allow_muse_ssh_tailscale.dest_port='22'
+uci set firewall.allow_muse_ssh_tailscale.target='ACCEPT'
+
 uci commit network
 uci commit dhcp
 uci commit firewall
