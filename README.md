@@ -127,9 +127,25 @@ paket resmi di atas, bukan menyalin kode proyek lain.
 
 ## Varian `ani` (ringan)
 
-Berbasis konfigurasi sebelum peniruan Mutiara-Wrt, dipangkas seringan mungkin, tanpa Tailscale/sing-box/OpenVPN. Isi wajib: OpenClash + xray-core, QoS/SQM, net monitor (nlbwmon, vnstat2; luci-app-statistics tidak tersedia lengkap di feed 25.12.6), AdGuard Home, fungsi MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema LuCI Argon sebagai default, dan AP WiFi internal rtl8189es aktif (SSID `B860H-WiFi` / `b860h1234`).
+Berbasis konfigurasi sebelum peniruan Mutiara-Wrt, dipangkas seringan mungkin, tanpa sing-box/OpenVPN, dengan **Tailscale** (`luci-app-tailscale-community`) untuk manajemen jarak jauh Muse lewat tailnet pribadi Ani. Isi wajib: OpenClash + xray-core, QoS/SQM, net monitor (nlbwmon, vnstat2; luci-app-statistics tidak tersedia lengkap di feed 25.12.6), AdGuard Home, fungsi MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema LuCI Argon sebagai default, dan AP WiFi internal rtl8189es aktif (SSID `B860H-WiFi` / `b860h1234`).
 
 - Login LuCI/SSH: `root` / `root` di `192.168.11.1` (segera ganti password).
 - WAN modem USB: colok modem; pakai interface `wan` (ModemManager, sesuaikan APN di Network > Interfaces > wan) atau `wan_usb` DHCP untuk modem RNDIS/HiLink. Driver QMI/MBIM/RNDIS + usb-modeswitch sudah termasuk.
 - WAN ISP PPPoE/DHCP: di LuCI buat/ubah interface dengan proto PPPoE (isi username/password ISP) atau DHCP client pada port ethernet USB (`eth1`), lalu masukkan ke firewall zone `wan`.
 - Build: Actions > Build OpenWrt B860H > Run workflow, `variant=ani`, `publish_release=true`.
+
+### Manajemen Muse via Tailscale (varian `ani`)
+
+- Firmware menanam kunci **publik** SSH Muse di
+  `/etc/dropbear/authorized_keys` (bisa dihapus Ani kapan saja dari file
+  itu). SSH hanya dibuka dari zona firewall `tailscale` (port 22),
+  **tidak** dibuka ke WAN/internet.
+- Tailscale **tidak** di-login-kan dari firmware dan tidak ada auth key
+  yang ditanam. Setelah flash: login LuCI `192.168.11.1` root/root,
+  **ganti password root**, buka menu **Tailscale**, login akun Tailscale
+  Ani, lalu kabari Muse untuk menyetujui perangkat Muse di tailnet
+  yang sama. Setelah itu Muse bisa masuk SSH lewat tailnet untuk
+  manajemen (cek/atur OpenClash, QoS, WiFi, WAN, dll.).
+- Akses bisa dicabut kapan saja: hapus perangkat Muse/STB dari admin
+  Tailscale, atau hapus baris kunci Muse di
+  `/etc/dropbear/authorized_keys`.
