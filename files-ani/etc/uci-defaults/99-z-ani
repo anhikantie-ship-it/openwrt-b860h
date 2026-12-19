@@ -1,17 +1,17 @@
 #!/bin/sh
-# Varian ani: tema Bootstrap (ringan), password root/root, hostname B860H-Ani.
+# Varian ani: tema Argon, password root/root, hostname B860H-Ani.
 # Jaringan ani:
-#   - Port LAN STB (eth0) = LAN: br-lan 192.168.11.1, DHCP server.
+#   - Port LAN STB (eth0) = LAN: br-lan 192.168.0.1, DHCP server.
 #   - WAN lewat USB: modem USB (usb0 / ModemManager) atau adaptor
 #     USB-to-LAN (eth1) sebagai DHCP client. Untuk PPPoE, ubah
 #     proto interface wan_eth1 menjadi pppoe di LuCI + isi user/pass.
 #   - eth0 TIDAK dijadikan WAN.
 # Dijalankan setelah 99-b860h (nama 99-z-ani) agar tidak tertimpa.
 
-# --- LuCI ringan dan pasti terbuka di http://192.168.11.1 ---
-# Tema Bootstrap sebagai default; Argon tetap terpasang dan bisa
-# diganti Ani sendiri di LuCI (System > System > Language and Style).
-uci set luci.main.mediaurlbase='/luci-static/bootstrap'
+# --- LuCI ringan dan pasti terbuka di http://192.168.0.1 ---
+# Tema Argon sebagai default (permintaan Ani); Bootstrap tetap
+# terpasang dan bisa diganti di LuCI (System > System > Language and Style).
+uci set luci.main.mediaurlbase='/luci-static/argon'
 uci commit luci
 # uhttpd: dengarkan HTTP 80, tanpa redirect paksa ke HTTPS
 # (redirect HTTPS bikin LuCI terasa macet/tidak terbuka di HP).
@@ -37,14 +37,14 @@ printf 'root\nroot\n' | passwd root >/dev/null 2>&1
 uci set system.@system[0].hostname='B860H-Ani'
 uci commit system
 
-# --- LAN: eth0 saja di br-lan, 192.168.11.1, DHCP server ---
+# --- LAN: eth0 saja di br-lan, 192.168.0.1, DHCP server ---
 for s in $(uci show network 2>/dev/null | sed -n "s/^network\.\(@device\[[0-9]*\]\)\.name='br-lan'.*/\1/p"); do
   uci -q delete "network.$s.ports"
   uci add_list "network.$s.ports=eth0"
 done
 uci set network.lan.device='br-lan'
 uci set network.lan.proto='static'
-uci set network.lan.ipaddr='192.168.11.1'
+uci set network.lan.ipaddr='192.168.0.1'
 uci set network.lan.netmask='255.255.255.0'
 uci -q delete network.lan.gateway
 uci -q delete network.lan.dns
@@ -80,6 +80,10 @@ for s in $(uci show firewall 2>/dev/null | sed -n "s/^firewall\.\(@zone\[[0-9]*\
   uci add_list "firewall.$s.network=wan_eth1"
   uci set "firewall.$s.masq=1"
 done
+
+# Limit per IP (min 4 Mbps, maks 10 Mbps): aktif sejak boot.
+chmod +x /usr/lib/ip-limit.sh /etc/init.d/ip-limit 2>/dev/null
+[ -x /etc/init.d/ip-limit ] && /etc/init.d/ip-limit enable
 
 # WiFi internal: pastikan layanannya aktif sejak boot pertama.
 [ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi enable

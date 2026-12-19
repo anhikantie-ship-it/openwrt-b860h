@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+# Limit bandwidth per IP LAN (min 4 Mbps, maks 10 Mbps, total 100 Mbps).
+START=99
+STOP=10
+start() {
+  /usr/lib/ip-limit.sh
+}
+stop() {
+  tc qdisc del dev br-lan root 2>/dev/null
+  tc qdisc del dev eth1 root 2>/dev/null
+}
+restart() {
+  stop
+  start
+}
