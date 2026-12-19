@@ -1,0 +1,13 @@
+#!/bin/sh
+# Adaptor USB-to-LAN (mis. Quinton USB 3.0 Gigabit / RTL8153) yang
+# dicolok setelah boot harus tetap dikenali sebagai eth1 (WAN USB).
+# Muat driver USB-net umum setiap ada perangkat USB ditambahkan;
+# modprobe modul yang sudah ter-load tidak berbahaya.
+
+[ "$ACTION" = "add" ] || exit 0
+
+for m in usbnet r8152 ax88179_178a asix cdc_ether rndis_host dm9601 mcs7830 pegasus smsc95xx; do
+  modprobe "$m" 2>/dev/null || insmod "$m" 2>/dev/null || true
+done
+
+exit 0
