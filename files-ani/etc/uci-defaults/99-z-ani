@@ -1,5 +1,5 @@
 #!/bin/sh
-# Varian ani: tema Argon, password root/root, hostname B860H-Ani.
+# Varian ani: tema Bootstrap (ringan), password root/root, hostname B860H-Ani.
 # Jaringan ani:
 #   - Port LAN STB (eth0) = LAN: br-lan 192.168.11.1, DHCP server.
 #   - WAN lewat USB: modem USB (usb0 / ModemManager) atau adaptor
@@ -8,10 +8,31 @@
 #   - eth0 TIDAK dijadikan WAN.
 # Dijalankan setelah 99-b860h (nama 99-z-ani) agar tidak tertimpa.
 
-if [ -d /www/luci-static/argon ]; then
-  uci set luci.main.mediaurlbase='/luci-static/argon'
-  uci commit luci
-fi
+# --- LuCI ringan dan pasti terbuka di http://192.168.11.1 ---
+# Tema Bootstrap sebagai default; Argon tetap terpasang dan bisa
+# diganti Ani sendiri di LuCI (System > System > Language and Style).
+uci set luci.main.mediaurlbase='/luci-static/bootstrap'
+uci commit luci
+# uhttpd: dengarkan HTTP 80, tanpa redirect paksa ke HTTPS
+# (redirect HTTPS bikin LuCI terasa macet/tidak terbuka di HP).
+uci -q delete uhttpd.main.listen_http
+uci add_list uhttpd.main.listen_http='0.0.0.0:80'
+uci add_list uhttpd.main.listen_http='[::]:80'
+uci set uhttpd.main.redirect_https='0'
+uci commit uhttpd
+/etc/init.d/uhttpd enable 2>/dev/null || true
+
+# --- Layanan berat tidak autostart (tetap terpasang) ---
+# OpenClash dan AdGuard Home dimatikan secara default agar boot dan
+# LuCI ringan di RAM 1 GB. Ani menyalakannya dari LuCI bila perlu:
+#   Services > OpenClash / AdGuard Home > Enable + Start.
+uci -q set openclash.config.enable='0' && uci commit openclash
+uci -q set adguardhome.config.enabled='0' && uci commit adguardhome
+/etc/init.d/openclash disable 2>/dev/null || true
+/etc/init.d/adguardhome disable 2>/dev/null || true
+/etc/init.d/openclash stop 2>/dev/null || true
+/etc/init.d/adguardhome stop 2>/dev/null || true
+
 printf 'root\nroot\n' | passwd root >/dev/null 2>&1
 uci set system.@system[0].hostname='B860H-Ani'
 uci commit system
@@ -91,4 +112,6 @@ uci set firewall.allow_muse_ssh_tailscale.target='ACCEPT'
 uci commit network
 uci commit dhcp
 uci commit firewall
+# Terapkan setting uhttpd sekarang juga (boot pertama).
+/etc/init.d/uhttpd restart 2>/dev/null || true
 exit 0

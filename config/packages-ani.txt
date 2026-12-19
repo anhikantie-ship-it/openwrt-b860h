@@ -2,6 +2,9 @@
 # dipangkas seringan mungkin. Tanpa sing-box/OpenVPN.
 # Tailscale untuk manajemen jarak jauh Muse lewat tailnet pribadi Ani.
 # WiFi AP internal rtl8189es aktif (overlay b860h-wifi), SSID B860H-WiFi.
+# LuCI tema Bootstrap sebagai default (ringan); Argon tetap terpasang,
+# bisa diganti Ani di LuCI. OpenClash & AdGuard Home terpasang tetapi
+# tidak autostart (disabled di 99-z-ani) agar boot/LuCI ringan.
 luci
 luci-ssl
 luci-theme-bootstrap
@@ -75,6 +78,11 @@ luci-proto-ipv6
 kmod-usb-net
 kmod-usb-net-rtl8152
 kmod-usb-net-asix-ax88179
+kmod-usb-net-asix
+kmod-usb-net-pegasus
+kmod-usb-net-dm9601-ether
+kmod-usb-net-mcs7830
+kmod-usb-net-smsc95xx
 block-mount
 kmod-usb-storage
 kmod-fs-ext4

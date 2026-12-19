@@ -1,0 +1,10 @@
+usbnet
+r8152
+ax88179_178a
+asix
+cdc_ether
+rndis_host
+dm9601
+mcs7830
+pegasus
+smsc95xx
