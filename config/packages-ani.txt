@@ -1,5 +1,6 @@
 # Varian ani: berbasis konfigurasi sebelum peniruan Mutiara-Wrt (8990873),
-# dipangkas seringan mungkin. Tanpa Tailscale/sing-box/OpenVPN.
+# dipangkas seringan mungkin. Tanpa sing-box/OpenVPN.
+# Tailscale untuk manajemen jarak jauh Muse lewat tailnet pribadi Ani.
 # WiFi AP internal rtl8189es aktif (overlay b860h-wifi), SSID B860H-WiFi.
 luci
 luci-ssl
@@ -44,6 +45,8 @@ luci-proto-ppp
 kmod-wireguard
 wireguard-tools
 luci-proto-wireguard
+tailscale
+luci-app-tailscale-community
 miniupnpd-nftables
 luci-app-upnp
 ddns-scripts
