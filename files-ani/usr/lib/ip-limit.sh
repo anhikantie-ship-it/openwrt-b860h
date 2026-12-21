@@ -15,6 +15,8 @@ setup() {
   tc qdisc add dev $dev parent 1:999 handle 999: fq_codel
   i=100
   while [ $i -le 249 ]; do
+    # HP Ani bebas limit (.115 dan .155)
+    if [ $i -eq 115 ] || [ $i -eq 155 ]; then i=$((i+1)); continue; fi
     cid=$((i+1000))
     tc class add dev $dev parent 1:1 classid 1:$cid htb rate $PER_IP ceil 10mbit
     tc qdisc add dev $dev parent 1:$cid handle $cid: fq_codel

@@ -1,0 +1,8 @@
+# AP WiFi internal HG680P. Ubah lewat SSH lalu:
+#   /etc/init.d/b860h-wifi restart
+config wifi-ap 'ap'
+  option enabled '1'
+  option ssid 'HG680P-WiFi'
+  option key 'hg680p1234'
+  option channel '6'
+  option country 'ID'

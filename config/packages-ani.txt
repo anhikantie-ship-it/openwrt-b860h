@@ -78,4 +78,5 @@ kmod-usb-storage
 kmod-fs-ext4
 kmod-fs-vfat
 htop
+tc-full
 luci-app-amlogic

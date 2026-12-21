@@ -16,7 +16,7 @@ channel=$(uci -q get b860h-wifi.ap.channel); channel=${channel:-6}
 country=$(uci -q get b860h-wifi.ap.country); country=${country:-ID}
 
 # Muat driver internal bila belum termuat (nama ophub dulu, lalu staging).
-for mod in 8189fs 8189es rtl8189fs rtl8189es; do
+for mod in 8189fs 8189es rtl8189fs rtl8189es 8188fu 8188eu rtl8188fu rtl8188eu; do
   modprobe "$mod" 2>/dev/null && logger -t b860h-wifi "modul $mod termuat"
 done
 
@@ -28,7 +28,7 @@ while [ $i -lt 30 ]; do
     [ -e "$dev" ] || continue
     drv=$(basename "$(readlink "$dev/device/driver" 2>/dev/null)" 2>/dev/null)
     case "$drv" in
-      *8189*|*rtl8*) iface=$(basename "$dev"); break ;;
+      *8189*|*8188*|*rtl8*) iface=$(basename "$dev"); break ;;
     esac
   done
   [ -n "$iface" ] && break

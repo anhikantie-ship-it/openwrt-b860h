@@ -89,7 +89,7 @@ for asset in assets:
                                f"packages/{asset['name']}")
 PYEOF
 
-[[ "${PACKAGES_FILE:-}" == *packages-ani.txt ]] && curl -fL -o packages/luci-theme-argon-3.2.2-r1.apk https://github.com/jerrykuku/luci-theme-argon/releases/download/v3.2.2/luci-theme-argon-3.2.2-r1.apk && curl -fL -o packages/luci-app-argon-config-3.2.2-r1.apk https://github.com/jerrykuku/luci-theme-argon/releases/download/v3.2.2/luci-app-argon-config-3.2.2-r1.apk; true # ImageBuilder versi APK mengharuskan hash di nama file dipisah "~"
+[[ "${PACKAGES_FILE:-}" == *packages-ani*.txt ]] && curl -fL -o packages/luci-theme-argon-3.2.2-r1.apk https://github.com/jerrykuku/luci-theme-argon/releases/download/v3.2.2/luci-theme-argon-3.2.2-r1.apk && curl -fL -o packages/luci-app-argon-config-3.2.2-r1.apk https://github.com/jerrykuku/luci-theme-argon/releases/download/v3.2.2/luci-app-argon-config-3.2.2-r1.apk; true # ImageBuilder versi APK mengharuskan hash di nama file dipisah "~"
 for f in packages/*.apk; do
   [[ -e "$f" ]] || continue
   new="$(echo "$f" | sed -E 's/\.([a-f0-9]{7})\.apk$/~\1/')"
@@ -100,7 +100,25 @@ echo "==> Siapkan overlay files/"
 rm -rf files
 cp -r "${ROOT}/files" files; chmod +x files/etc/init.d/b860h-wifi files/usr/lib/b860h-wifi-ap.sh files/etc/uci-defaults/* 2>/dev/null || true; mkdir -p files/etc/rc.d; ln -sf ../init.d/b860h-wifi files/etc/rc.d/S99b860h-wifi
 
-[[ "${PACKAGES_FILE:-}" == *packages-ani.txt ]] && cp -r "${ROOT}/files-ani/." files/ && chmod +x files/etc/uci-defaults/99-z-ani files/etc/hotplug.d/usb/20-usb-net files/usr/lib/ip-limit.sh files/etc/init.d/ip-limit && mkdir -p files/etc/rc.d && ln -sf ../init.d/ip-limit files/etc/rc.d/S99ip-limit && rm -f files/etc/rc.d/S99b860h-wifi; test ! -e files/etc/rc.d/S99b860h-wifi; chmod 600 files/etc/dropbear/authorized_keys && mkdir -p files/etc/rc.d && ln -sf ../init.d/tailscale files/etc/rc.d/S99tailscale; echo "==> Baca daftar paket ${PACKAGES_FILE:-config/packages.txt}"
+if [[ "${PACKAGES_FILE:-}" == *packages-ani*.txt ]]; then
+  cp -r "${ROOT}/files-ani/." files/
+  chmod +x files/etc/uci-defaults/99-z-ani files/etc/hotplug.d/usb/20-usb-net files/usr/lib/ip-limit.sh files/etc/init.d/ip-limit
+  mkdir -p files/etc/rc.d
+  ln -sf ../init.d/ip-limit files/etc/rc.d/S99ip-limit
+  chmod 600 files/etc/dropbear/authorized_keys
+  ln -sf ../init.d/tailscale files/etc/rc.d/S99tailscale
+  if [[ "${PACKAGES_FILE:-}" == *packages-ani-hg680.txt ]]; then
+    # HG680P: sama seperti ani B860H lengkap, beda WiFi internal ON
+    cp -r "${ROOT}/files-ani-hg680/." files/
+    chmod +x files/etc/uci-defaults/99-zz-hg680
+    ln -sf ../init.d/b860h-wifi files/etc/rc.d/S99b860h-wifi
+    test -e files/etc/rc.d/S99b860h-wifi
+  else
+    rm -f files/etc/rc.d/S99b860h-wifi
+    test ! -e files/etc/rc.d/S99b860h-wifi
+  fi
+fi
+echo "==> Baca daftar paket ${PACKAGES_FILE:-config/packages.txt}"
 PACKAGES="$(grep -vE '^\s*(#|$)' "${ROOT}/${PACKAGES_FILE:-config/packages.txt}" | tr '\n' ' ')"
 echo "    ${PACKAGES}"
 

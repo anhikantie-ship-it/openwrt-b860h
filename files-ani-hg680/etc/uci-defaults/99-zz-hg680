@@ -1,0 +1,15 @@
+#!/bin/sh
+# HG680P: sama seperti varian ani B860H lengkap, beda WiFi internal ON.
+# Jalan setelah 99-z-ani (yang mematikan WiFi untuk B860H), jadi
+# nyalakan lagi di sini khusus HG680P.
+uci set system.@system[0].hostname='HG680P'
+uci commit system
+uci set b860h-wifi.ap.enabled='1'
+uci set b860h-wifi.ap.ssid='HG680P-WiFi'
+uci set b860h-wifi.ap.key='hg680p1234'
+uci set b860h-wifi.ap.channel='6'
+uci set b860h-wifi.ap.country='ID'
+uci commit b860h-wifi
+chmod +x /etc/init.d/b860h-wifi /usr/lib/b860h-wifi-ap.sh 2>/dev/null
+/etc/init.d/b860h-wifi enable 2>/dev/null || true
+exit 0
