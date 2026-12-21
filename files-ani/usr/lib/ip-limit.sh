@@ -30,4 +30,6 @@ setup() {
 }
 setup br-lan dst
 setup eth1 src
+# WAN kedua HG680P (eth2) bila adaptornya terpasang saat boot
+[ -e /sys/class/net/eth2 ] && setup eth2 src
 logger -t ip-limit "limit tiap IP min 4 Mbps maks 10 Mbps aktif"
