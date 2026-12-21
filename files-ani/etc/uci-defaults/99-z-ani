@@ -49,6 +49,10 @@ uci set dhcp.lan.start='100'
 uci set dhcp.lan.limit='150'
 uci set dhcp.lan.leasetime='12h'
 uci set dhcp.lan.dhcpv4='server'
+# Authoritative: setelah STB reboot, klien/AP yang masih pegang lease
+# lama dipaksa renew ke reservasi yang benar (mengurangi gejala
+# "habis reboot LuCI tidak terbuka" lewat AP).
+uci set dhcp.lan.authoritative='1'
 
 # --- IP tetap Ani (2026-12-20): 26 reservasi DHCP + blokir IP baru ---
 # dynamicdhcp=0: hanya MAC terdaftar yang dapat IP. .116/.160 ada di
@@ -123,10 +127,19 @@ chmod +x /usr/lib/ip-limit.sh /etc/init.d/ip-limit 2>/dev/null
 chmod 600 /etc/dropbear/authorized_keys 2>/dev/null
 /etc/init.d/dropbear enable 2>/dev/null || true
 /etc/init.d/tailscale enable 2>/dev/null || true
-# Zona firewall khusus interface tailscale0.
+# Interface network tailscale (unmanaged, device tailscale0) agar
+# firewall mengenalnya; tanpa ini zona di bawah tidak terpasang dan
+# SSH dari tailnet kena drop input default (kejadian 2026-12-21).
+uci set network.tailscale=interface
+uci set network.tailscale.proto='none'
+uci set network.tailscale.device='tailscale0'
+# Zona firewall khusus tailscale: input REJECT, hanya SSH dibuka
+# lewat rule di bawah. Tidak dimasukkan ke zona LAN penuh dan
+# tidak dibuka ke WAN.
 uci -q delete firewall.tailscale
 uci set firewall.tailscale='zone'
 uci set firewall.tailscale.name='tailscale'
+uci add_list firewall.tailscale.network='tailscale'
 uci set firewall.tailscale.device='tailscale0'
 uci set firewall.tailscale.input='REJECT'
 uci set firewall.tailscale.output='ACCEPT'

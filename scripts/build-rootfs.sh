@@ -26,7 +26,7 @@ grep " \*${IB_FILE}\$" sha256sums | sha256sum -c -
 
 echo "==> Ekstrak ImageBuilder"
 rm -rf "${IB_DIR}"
-tar -I zstd -xf "${IB_FILE}"
+tar --no-same-owner -I zstd -xf "${IB_FILE}"
 mv "openwrt-imagebuilder-${VERSION}-armsr-armv8.Linux-x86_64" "${IB_DIR}"
 rm -f "${IB_FILE}" sha256sums
 
@@ -100,7 +100,7 @@ echo "==> Siapkan overlay files/"
 rm -rf files
 cp -r "${ROOT}/files" files; chmod +x files/etc/init.d/b860h-wifi files/usr/lib/b860h-wifi-ap.sh files/etc/uci-defaults/* 2>/dev/null || true; mkdir -p files/etc/rc.d; ln -sf ../init.d/b860h-wifi files/etc/rc.d/S99b860h-wifi
 
-[[ "${PACKAGES_FILE:-}" == *packages-ani.txt ]] && cp -r "${ROOT}/files-ani/." files/ && chmod +x files/etc/uci-defaults/99-z-ani files/etc/hotplug.d/usb/20-usb-net files/usr/lib/ip-limit.sh files/etc/init.d/ip-limit && mkdir -p files/etc/rc.d && ln -sf ../init.d/ip-limit files/etc/rc.d/S99ip-limit && rm -f files/etc/rc.d/S99b860h-wifi; chmod 600 files/etc/dropbear/authorized_keys && mkdir -p files/etc/rc.d && ln -sf ../init.d/tailscale files/etc/rc.d/S99tailscale; echo "==> Baca daftar paket ${PACKAGES_FILE:-config/packages.txt}"
+[[ "${PACKAGES_FILE:-}" == *packages-ani.txt ]] && cp -r "${ROOT}/files-ani/." files/ && chmod +x files/etc/uci-defaults/99-z-ani files/etc/hotplug.d/usb/20-usb-net files/usr/lib/ip-limit.sh files/etc/init.d/ip-limit && mkdir -p files/etc/rc.d && ln -sf ../init.d/ip-limit files/etc/rc.d/S99ip-limit && rm -f files/etc/rc.d/S99b860h-wifi; test ! -e files/etc/rc.d/S99b860h-wifi; chmod 600 files/etc/dropbear/authorized_keys && mkdir -p files/etc/rc.d && ln -sf ../init.d/tailscale files/etc/rc.d/S99tailscale; echo "==> Baca daftar paket ${PACKAGES_FILE:-config/packages.txt}"
 PACKAGES="$(grep -vE '^\s*(#|$)' "${ROOT}/${PACKAGES_FILE:-config/packages.txt}" | tr '\n' ' ')"
 echo "    ${PACKAGES}"
 
