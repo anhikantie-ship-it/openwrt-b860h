@@ -24,18 +24,19 @@ on:
           - "6.12.y"
           - "6.18.y"
       board:
-        description: "Varian STB (B860H v1 = s905x-b860h, B860H V5 = s905x2-b860h-v5)"
+        description: "Varian STB (B860H v1 = s905x-b860h, B860H V5 = s905x2-b860h-v5, HG680P = s905x generik dtb p212)"
         required: true
         default: "s905x-b860h"
         type: choice
         options:
           - "s905x-b860h"
           - "s905x2-b860h-v5"
+          - "s905x"
       lan_ip:
         description: "IP default LAN"
         required: true
         default: "192.168.1.1"
-      variant: {description: "Varian paket: full (tunnel lengkap) lite (inti saja), atau ani (ringan)", required: true, default: "full", type: choice, options: ["full", "lite", "ani"]}
+      variant: {description: "Varian paket: full (tunnel lengkap) lite (inti saja), atau ani (ringan)", required: true, default: "full", type: choice, options: ["full", "lite", "ani", "ani-hg680"]}
       publish_release:
         description: "Terbitkan hasil sebagai GitHub Release"
         required: false
@@ -105,11 +106,11 @@ jobs:
           test -f /mnt/bootcheck/s905_autoscript
           test -f /mnt/bootcheck/uEnv.txt
           cat /mnt/bootcheck/uEnv.txt
-          grep -qi "b860h" /mnt/bootcheck/uEnv.txt
-          conf=/mnt/bootcheck/uEnv.txt
-          test -n "$conf"
-          cat "$conf"
-          grep -qi "b860h" "$conf"
+          if [ "${{ inputs.board }}" = "s905x" ]; then
+            grep -qi "p212" /mnt/bootcheck/uEnv.txt
+          else
+            grep -qi "b860h" /mnt/bootcheck/uEnv.txt
+          fi
           ls /mnt/bootcheck/u-boot*
           sudo mkdir -p /mnt/rootcheck
           sudo mount "${loop}p2" /mnt/rootcheck
@@ -118,8 +119,8 @@ jobs:
           ls -l /mnt/rootcheck/etc/rc.d/S99b860h-wifi || true
           cat /mnt/rootcheck/etc/modules.d/rtl8189fs || true
           grep -n wan_eth1 /mnt/rootcheck/etc/uci-defaults/99-z-ani || true
-          if [ "${{ inputs.variant }}" = "ani" ] && [ ! -s /tmp/mod8189.txt ]; then echo "::error::Varian ani tanpa modul 8189fs/es (kernel ${{ inputs.kernel }}) - WiFi internal tidak akan naik, pakai kernel 5.15.y"; exit 1; fi
-          if [ "${{ inputs.variant }}" = "ani" ]; then
+          if { [ "${{ inputs.variant }}" = "ani" ] || [ "${{ inputs.variant }}" = "ani-hg680" ]; } && [ ! -s /tmp/mod8189.txt ]; then echo "::error::Varian ani tanpa modul 8189fs/es (kernel ${{ inputs.kernel }}) - WiFi internal tidak akan naik, pakai kernel 5.15.y"; exit 1; fi
+          if [ "${{ inputs.variant }}" = "ani" ] || [ "${{ inputs.variant }}" = "ani-hg680" ]; then
             grep -q "192.168.0.1" /mnt/rootcheck/etc/uci-defaults/99-z-ani
             grep -q "dynamicdhcp='0'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
             test "$(grep -c 'uci add dhcp host' /mnt/rootcheck/etc/uci-defaults/99-z-ani)" = "26"
@@ -129,6 +130,31 @@ jobs:
             test -x /mnt/rootcheck/usr/lib/ip-limit.sh
             grep -q "rate \$PER_IP ceil 10mbit" /mnt/rootcheck/usr/lib/ip-limit.sh
             test -f /mnt/rootcheck/etc/dropbear/authorized_keys
+            grep -q "network.tailscale.proto='none'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            grep -q "network.tailscale.device='tailscale0'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            grep -q "firewall.tailscale.network='tailscale'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            grep -q "firewall.tailscale.input='REJECT'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            grep -q "40:ee:15:c0:24:57" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            grep -q "192.168.0.194" /mnt/rootcheck/etc/nftables.d/20-ip-whitelist-ani.nft
+            grep -q "dhcp.lan.authoritative='1'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            test -e /mnt/rootcheck/etc/rc.d/S50uhttpd
+            test -x /mnt/rootcheck/usr/libexec/tc-full || test -x /mnt/rootcheck/sbin/tc || sudo find /mnt/rootcheck/usr -name 'tc-full' | grep -q .
+            grep -q "115" /mnt/rootcheck/usr/lib/ip-limit.sh
+            grep -q "155" /mnt/rootcheck/usr/lib/ip-limit.sh
+            if [ "${{ inputs.variant }}" = "ani-hg680" ]; then
+              grep -q "HG680P-WiFi" /mnt/rootcheck/etc/config/b860h-wifi
+              grep -q "b860h-wifi enable" /mnt/rootcheck/etc/uci-defaults/99-zz-hg680
+              test -e /mnt/rootcheck/etc/rc.d/S99b860h-wifi
+              echo "Modul WiFi 8188 di rootfs:"; sudo find /mnt/rootcheck/lib/modules -iname '*8188*' || true
+              grep -q "wan_eth2" /mnt/rootcheck/etc/uci-defaults/99-zz-hg680
+              grep -q "config policy 'balanced'" /mnt/rootcheck/etc/uci-defaults/99-zz-hg680
+              sudo find /mnt/rootcheck/usr -iname '*mwan3*' | grep -q .
+              sudo find /mnt/rootcheck/lib/modules -iname '*r8152*' | grep -q .
+              sudo find /mnt/rootcheck/lib/modules -iname '*asix*' | grep -q .
+              sudo find /mnt/rootcheck/lib/modules -iname '*cdc_ether*' | grep -q .
+            else
+              grep -q "b860h-wifi disable" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            fi
             sudo find /mnt/rootcheck/lib/modules -iname '*r8152*' | grep -q .
             ls /mnt/rootcheck/usr/sbin/tailscaled /mnt/rootcheck/usr/bin/tailscale 2>/dev/null || sudo find /mnt/rootcheck/usr -iname '*tailscale*' | grep -q .
             if sudo find /mnt/rootcheck/usr -iname '*adguard*' -o -iname '*openclash*' | grep -q .; then echo "::error::AdGuard/OpenClash masih ada di image ani ringan"; exit 1; fi
@@ -151,7 +177,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="b860h-${{ inputs.openwrt_version }}-${{ inputs.variant }}-$(date +%Y%m%d-%H%M)"
+          if [ "${{ inputs.variant }}" = "ani-hg680" ]; then
+            tag="hg680p-${{ inputs.openwrt_version }}-ani-$(date +%Y%m%d-%H%M)"
+            title="OpenWrt ${{ inputs.openwrt_version }} untuk HG680P (s905x)"
+            notes="BELUM TERUJI di HG680P Ani. Pemasangan butuh unlock via PC dulu (HG680P ori IndiHome tidak boot microSD/USB sebelum unlock). OpenWrt ${{ inputs.openwrt_version }} varian ani sama seperti B860H lengkap, board s905x generik dtb meson-gxl-s905x-p212, kernel ophub ${{ inputs.kernel }}. Beda: WiFi internal ON SSID HG680P-WiFi password hg680p1234 (ganti setelah pasang), tc-full + mwan3 auto balancing dua WAN USB (eth1+eth2 DHCP, bobot sama, failover; satu adaptor saja tetap jalan), limit per IP min4/max10 kecuali HP Ani .115/.155. LAN/LuCI http://192.168.0.1 Argon, root/password, WAN USB-to-LAN eth1 DHCP, whitelist 28 IP + 26 reservasi, dynamicdhcp=0, Tailscale belum login, SSH hanya zona tailscale. Tanpa AdGuard/OpenClash/SQM. TES: setelah unlock, boot dari microSD/USB, tunggu 3-5 menit, WiFi HG680P-WiFi muncul, LuCI terbuka, HP Ani .115/.155, AP .194, login Tailscale Gmail lalu kabari Muse cek SSH. Jangan install ke eMMC sebelum terbukti booting dari microSD/USB."
+          else
+            tag="b860h-${{ inputs.openwrt_version }}-${{ inputs.variant }}-$(date +%Y%m%d-%H%M)"
+            title="OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})"
+            notes="BELUM TERUJI di STB Ani. OpenWrt ${{ inputs.openwrt_version }} varian ${{ inputs.variant }} board ${{ inputs.board }} kernel ${{ inputs.kernel }}. LAN/LuCI http://192.168.0.1, WiFi internal OFF untuk varian ani, limit per IP min4/max10 kecuali HP Ani .115/.155, whitelist 28 IP + 26 reservasi, Tailscale belum login."
+          fi
           gh release create "${tag}" dist/* \
-            --title "OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})" \
-            --notes "BELUM TERUJI di STB Ani — build sukses dan isi image terinspeksi di CI, bukan bukti booting. Firmware OpenWrt ${{ inputs.openwrt_version }} varian ani RINGAN untuk B860H v1 (board ${{ inputs.board }}), kernel ophub ${{ inputs.kernel }} (5.15.y memuat modul WiFi 8189fs; 6.1/6.12 tidak). AdGuard Home dan OpenClash/xray-core DIHAPUS agar ringan. Pengaturan bawaan: LAN/LuCI http://192.168.0.1 tema Argon, login root/root (segera ganti password), WiFi internal OFF (AP via WR200N), WAN via adaptor USB-to-LAN eth1 DHCP client (driver r8152 dll auto-on) atau modem USB, limit per IP min 4 Mbps maks 10 Mbps total 100 Mbps, whitelist firewall 28 IP + 26 reservasi DHCP statis + dynamicdhcp=0 (.116/.160 whitelist tanpa reservasi), Tailscale terpasang belum login (login sendiri dari LuCI, tidak ada auth key ditanam), SSH key Muse hanya dari zona tailscale. TES PERSIS setelah flash: tunggu boot selesai ±3 menit, colok kabel LAN STB ke WR200N/PC, buka http://192.168.0.1 — LuCI harus terbuka dan HP Ani harus dapat IP 192.168.0.155. Bila gagal, laporkan gejalanya persis (LED/TV, IP yang didapat, LuCI terbuka atau tidak, WAN eth1 dapat IP atau 0.0.0.0). KEMBALI KE FIRMWARE LAMA: flash ulang release b860h-25.12.6-ani-20261219-1127 dengan cara yang sama (docs/FLASHING.md); pengaturan live lama (login Tailscale) harus diulang setelah flash. Panduan flash: docs/FLASHING.md di repo ini."
+            --title "${title}" \
+            --notes "$notes"
