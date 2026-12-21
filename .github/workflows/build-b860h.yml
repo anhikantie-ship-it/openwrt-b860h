@@ -6,9 +6,10 @@ on:
       openwrt_version:
         description: "Versi OpenWrt resmi"
         required: true
-        default: "25.12.6"
+        default: "25.12.7"
         type: choice
         options:
+          - "25.12.7"
           - "25.12.6"
           - "24.10.8"
       kernel:
@@ -118,6 +119,21 @@ jobs:
           cat /mnt/rootcheck/etc/modules.d/rtl8189fs || true
           grep -n wan_eth1 /mnt/rootcheck/etc/uci-defaults/99-z-ani || true
           if [ "${{ inputs.variant }}" = "ani" ] && [ ! -s /tmp/mod8189.txt ]; then echo "::error::Varian ani tanpa modul 8189fs/es (kernel ${{ inputs.kernel }}) - WiFi internal tidak akan naik, pakai kernel 5.15.y"; exit 1; fi
+          if [ "${{ inputs.variant }}" = "ani" ]; then
+            grep -q "192.168.0.1" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            grep -q "dynamicdhcp='0'" /mnt/rootcheck/etc/uci-defaults/99-z-ani
+            test "$(grep -c 'uci add dhcp host' /mnt/rootcheck/etc/uci-defaults/99-z-ani)" = "26"
+            test -f /mnt/rootcheck/etc/nftables.d/20-ip-whitelist-ani.nft
+            grep -q "192.168.0.116" /mnt/rootcheck/etc/nftables.d/20-ip-whitelist-ani.nft
+            grep -q "192.168.0.160" /mnt/rootcheck/etc/nftables.d/20-ip-whitelist-ani.nft
+            test -x /mnt/rootcheck/usr/lib/ip-limit.sh
+            grep -q "rate \$PER_IP ceil 10mbit" /mnt/rootcheck/usr/lib/ip-limit.sh
+            test -f /mnt/rootcheck/etc/dropbear/authorized_keys
+            sudo find /mnt/rootcheck/lib/modules -iname '*r8152*' | grep -q .
+            ls /mnt/rootcheck/usr/sbin/tailscaled /mnt/rootcheck/usr/bin/tailscale 2>/dev/null || sudo find /mnt/rootcheck/usr -iname '*tailscale*' | grep -q .
+            if sudo find /mnt/rootcheck/usr -iname '*adguard*' -o -iname '*openclash*' | grep -q .; then echo "::error::AdGuard/OpenClash masih ada di image ani ringan"; exit 1; fi
+            echo "Verifikasi varian ani ringan: OK"
+          fi
           sudo umount /mnt/rootcheck
           sudo umount /mnt/bootcheck
           sudo losetup -d "$loop"
@@ -138,6 +154,4 @@ jobs:
           tag="b860h-${{ inputs.openwrt_version }}-${{ inputs.variant }}-$(date +%Y%m%d-%H%M)"
           gh release create "${tag}" dist/* \
             --title "OpenWrt ${{ inputs.openwrt_version }} untuk B860H (${{ inputs.board }})" \
-            --notes "Firmware OpenWrt ${{ inputs.openwrt_version }}, kernel ${{ inputs.kernel }}, board ${{ inputs.board }}.
-          IP default: ${{ inputs.lan_ip }} — user root, Varian ani: port LAN STB eth0 = LAN 192.168.11.1 DHCP server (login root/root), eth0 bukan WAN. WAN lewat USB: modem USB usb0 atau adaptor USB-to-LAN eth1 sebagai DHCP client; untuk PPPoE ubah proto interface wan_eth1 menjadi pppoe di LuCI lalu isi username/password. WiFi internal SSID B860H-WiFi (password b860h1234) memakai modul 8189fs yang hanya ada di kernel ophub 5.15.y; kernel 6.1.y/6.12.y tidak memuat driver 8189 sehingga SSID tidak muncul. Bila chip unit ternyata 8189ES, WiFi internal belum terverifikasi tanpa uji fisik (cek dmesg | grep -i 8189), varian lain 192.168.1.1 root/password (segera ganti). Varian ani ringan berbasis konfigurasi sebelum peniruan Mutiara-Wrt, tanpa Tailscale/sing-box/OpenVPN: OpenClash+xray-core, QoS/SQM, net monitor (nlbwmon/vnstat2; luci-app-statistics tidak tersedia lengkap di feed 25.12.6), AdGuard Home, MikroTik inti (mwan3, hotspot CoovaChilli, PPPoE, WireGuard, UPnP, DDNS, Wake-on-LAN), tema Argon default. Setting WAN modem USB: colok modem, pakai interface wan (ModemManager, sesuaikan APN di Network > Interfaces > wan) atau wan_usb DHCP untuk modem RNDIS/HiLink; driver QMI/MBIM/RNDIS + usb-modeswitch sudah termasuk. Setting WAN ISP: di LuCI buat/ubah interface proto PPPoE (isi username/password ISP) atau DHCP client pada port ethernet USB (eth1), masukkan ke firewall zone wan. WiFi AP internal: SSID B860H-WiFi, password b860h1234. Varian: ${{ inputs.variant }}.
-          Panduan flash: docs/FLASHING.md di repo ini."
+            --notes "BELUM TERUJI di STB Ani — build sukses dan isi image terinspeksi di CI, bukan bukti booting. Firmware OpenWrt ${{ inputs.openwrt_version }} varian ani RINGAN untuk B860H v1 (board ${{ inputs.board }}), kernel ophub ${{ inputs.kernel }} (5.15.y memuat modul WiFi 8189fs; 6.1/6.12 tidak). AdGuard Home dan OpenClash/xray-core DIHAPUS agar ringan. Pengaturan bawaan: LAN/LuCI http://192.168.0.1 tema Argon, login root/root (segera ganti password), WiFi internal OFF (AP via WR200N), WAN via adaptor USB-to-LAN eth1 DHCP client (driver r8152 dll auto-on) atau modem USB, limit per IP min 4 Mbps maks 10 Mbps total 100 Mbps, whitelist firewall 28 IP + 26 reservasi DHCP statis + dynamicdhcp=0 (.116/.160 whitelist tanpa reservasi), Tailscale terpasang belum login (login sendiri dari LuCI, tidak ada auth key ditanam), SSH key Muse hanya dari zona tailscale. TES PERSIS setelah flash: tunggu boot selesai ±3 menit, colok kabel LAN STB ke WR200N/PC, buka http://192.168.0.1 — LuCI harus terbuka dan HP Ani harus dapat IP 192.168.0.155. Bila gagal, laporkan gejalanya persis (LED/TV, IP yang didapat, LuCI terbuka atau tidak, WAN eth1 dapat IP atau 0.0.0.0). KEMBALI KE FIRMWARE LAMA: flash ulang release b860h-25.12.6-ani-20261219-1127 dengan cara yang sama (docs/FLASHING.md); pengaturan live lama (login Tailscale) harus diulang setelah flash. Panduan flash: docs/FLASHING.md di repo ini."
