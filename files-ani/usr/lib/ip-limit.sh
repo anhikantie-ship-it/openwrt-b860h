@@ -1,9 +1,11 @@
 #!/bin/sh
-# Limit tiap IP LAN min 4 Mbps maks 10 Mbps, total 100 Mbps
+# Limit tiap IP LAN min 4 Mbps maks 10 Mbps. Total cap 1000 Mbps
+# (adapter USB gigabit) agar WAN paket 100 Mbps Ani tidak tercekik
+# shaping tambahan; batas efektif hanya per IP maks 10 Mbps.
 # (download di br-lan, upload di eth1). Bawaan firmware varian ani
 # agar setelan Ani tidak hilang saat reflash.
 PER_IP=4mbit
-TOTAL=100mbit
+TOTAL=1000mbit
 setup() {
   dev=$1; dir=$2
   tc qdisc del dev $dev root 2>/dev/null
