@@ -20,10 +20,10 @@ for mod in 8189fs 8189es rtl8189fs rtl8189es 8188fu 8188eu rtl8188fu rtl8188eu; 
   modprobe "$mod" 2>/dev/null && logger -t b860h-wifi "modul $mod termuat"
 done
 
-# Tunggu antarmuka wlan dari driver internal (maks ~60 detik).
+# Tunggu antarmuka wlan dari driver internal (maks ~5 menit).
 iface=""
 i=0
-while [ $i -lt 30 ]; do
+while [ $i -lt 150 ]; do
   for dev in /sys/class/net/wlan*; do
     [ -e "$dev" ] || continue
     drv=$(basename "$(readlink "$dev/device/driver" 2>/dev/null)" 2>/dev/null)
@@ -35,6 +35,10 @@ while [ $i -lt 30 ]; do
   # Cadangan: wlan0 tanpa phy mac80211 dianggap WiFi internal.
   if [ -e /sys/class/net/wlan0 ] && [ ! -e /sys/class/net/wlan0/phy80211 ]; then
     iface=wlan0; break
+  fi
+  # SDIO/USB internal kadang muncul lambat: muat ulang driver berkala.
+  if [ $((i % 15)) -eq 14 ]; then
+    for mod in 8189fs 8189es 8188fu 8188eu; do modprobe "$mod" 2>/dev/null; done
   fi
   i=$((i+1)); sleep 2
 done

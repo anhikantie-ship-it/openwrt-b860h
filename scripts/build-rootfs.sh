@@ -132,6 +132,9 @@ if [[ "${PACKAGES_FILE:-}" == *packages-ani*.txt ]]; then
   if [[ "${PACKAGES_FILE:-}" == *packages-ani-hg680.txt ]]; then
     # HG680P: sama seperti ani B860H lengkap, beda WiFi internal ON
     cp -r "${ROOT}/files-ani-hg680/." files/
+    # Ani: HG680P tanpa whitelist IP sama sekali.
+    rm -f files/etc/nftables.d/20-ip-whitelist-ani.nft
+    test ! -e files/etc/nftables.d/20-ip-whitelist-ani.nft
     chmod +x files/etc/uci-defaults/99-zz-hg680
     ln -sf ../init.d/b860h-wifi files/etc/rc.d/S99b860h-wifi
     test -e files/etc/rc.d/S99b860h-wifi

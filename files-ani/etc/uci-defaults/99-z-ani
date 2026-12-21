@@ -116,8 +116,14 @@ chmod +x /usr/lib/ip-limit.sh /etc/init.d/ip-limit 2>/dev/null
 # WiFi internal OFF secara default (permintaan Ani; AP memakai
 # WR200N/eksternal). Driver dan script tetap ada: nyalakan manual
 # dengan /etc/init.d/b860h-wifi enable && /etc/init.d/b860h-wifi start
-[ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi disable
-[ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi stop 2>/dev/null || true
+# HG680P (penanda /etc/hg680-wifi-on dari overlay ani-hg680): JANGAN
+# matikan WiFi. disable di sini menghapus symlink S99b860h-wifi dan
+# enable di 99-zz-hg680 tidak menghidupkan AP pada boot pertama
+# (gejala 2026-12-21: WiFi HG680P tidak on saat tes pertama).
+if [ ! -f /etc/hg680-wifi-on ]; then
+  [ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi disable
+  [ -x /etc/init.d/b860h-wifi ] && /etc/init.d/b860h-wifi stop 2>/dev/null || true
+fi
 
 # --- Manajemen Muse via Tailscale (tailnet pribadi Ani) ---
 # Tailscale TIDAK di-login-kan dari firmware dan tidak ada auth key

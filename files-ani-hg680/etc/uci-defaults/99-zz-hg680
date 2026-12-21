@@ -12,6 +12,18 @@ uci set b860h-wifi.ap.country='ID'
 uci commit b860h-wifi
 chmod +x /etc/init.d/b860h-wifi /usr/lib/b860h-wifi-ap.sh 2>/dev/null
 /etc/init.d/b860h-wifi enable 2>/dev/null || true
+# Tes pertama mudah (2026-12-21 LuCI tidak terbuka lewat router/AP):
+# MAC HP berubah per SSID (randomized) sehingga reservasi .115/.155
+# dan dynamicdhcp=0 membuat HP/router tes tidak dapat IP sama sekali.
+# Ani 2026-12-21: HG680P TANPA whitelist. DHCP dinamis normal agar
+# HP/router apa pun dapat IP dan LuCI bisa dibuka; tidak ada
+# pemblokiran IP baru. Reservasi statis tetap ada (tidak menghalangi).
+# Aturan whitelist B860H tidak diubah.
+uci set dhcp.lan.dynamicdhcp='1'
+uci set dhcp.lan.start='100'
+uci set dhcp.lan.limit='150'
+uci commit dhcp
+rm -f /etc/nftables.d/20-ip-whitelist-ani.nft
 
 # --- Auto balancing dua WAN USB (permintaan Ani) ---
 # USB1 = eth1 (wan_eth1, sudah dibuat 99-z-ani), USB2 = eth2.
