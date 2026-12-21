@@ -48,7 +48,19 @@ import json, os, urllib.request
 
 api = "https://api.github.com/repos/ophub/luci-app-amlogic/releases?per_page=30"
 req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build", **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
-releases = json.load(urllib.request.urlopen(req))
+try:
+    releases = json.load(urllib.request.urlopen(req))
+except Exception as e:
+    # API GitHub rate-limit (build lokal tanpa token): unduh aset
+    # rilis -js terakhir yang diketahui langsung dari github.com.
+    print(f"    API gagal ({e}), fallback unduhan langsung luci-app-amlogic")
+    use_apk = "CONFIG_USE_APK=y" in open(".config").read()
+    ext = ".apk" if use_apk else ".ipk"
+    name = f"luci-app-amlogic-26.11.2801-r2{ext}"
+    urllib.request.urlretrieve(
+        f"https://github.com/ophub/luci-app-amlogic/releases/download/26.11.2801-js/{name}",
+        f"packages/{name}")
+    raise SystemExit(0)
 
 # Ambil release "-js" terbaru (varian JavaScript, untuk LuCI modern)
 candidates = [r for r in releases if r["tag_name"].endswith("-js")]
@@ -74,7 +86,17 @@ import json, os, urllib.request
 
 api = "https://api.github.com/repos/vernesong/OpenClash/releases/latest"
 req = urllib.request.Request(api, headers={"User-Agent": "openwrt-b860h-build", **({"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]} if os.environ.get("GITHUB_TOKEN") else {})})
-release = json.load(urllib.request.urlopen(req))
+try:
+    release = json.load(urllib.request.urlopen(req))
+except Exception as e:
+    print(f"    API gagal ({e}), fallback unduhan langsung OpenClash")
+    use_apk = "CONFIG_USE_APK=y" in open(".config").read()
+    ext = ".apk" if use_apk else ".ipk"
+    name = f"luci-app-openclash-0.48.002{ext}"
+    urllib.request.urlretrieve(
+        f"https://github.com/vernesong/OpenClash/releases/download/v0.48.002/{name}",
+        f"packages/{name}")
+    raise SystemExit(0)
 print(f"    OpenClash {release['tag_name']}")
 
 use_apk = "CONFIG_USE_APK=y" in open(".config").read()
