@@ -22,16 +22,7 @@ uci set uhttpd.main.redirect_https='0'
 uci commit uhttpd
 /etc/init.d/uhttpd enable 2>/dev/null || true
 
-# --- Layanan berat tidak autostart (tetap terpasang) ---
-# OpenClash dan AdGuard Home dimatikan secara default agar boot dan
-# LuCI ringan di RAM 1 GB. Ani menyalakannya dari LuCI bila perlu:
-#   Services > OpenClash / AdGuard Home > Enable + Start.
-uci -q set openclash.config.enable='0' && uci commit openclash
-uci -q set adguardhome.config.enabled='0' && uci commit adguardhome
-/etc/init.d/openclash disable 2>/dev/null || true
-/etc/init.d/adguardhome disable 2>/dev/null || true
-/etc/init.d/openclash stop 2>/dev/null || true
-/etc/init.d/adguardhome stop 2>/dev/null || true
+# AdGuard Home & OpenClash tidak dipasang (firmware ringan, 2026-12-21).
 
 printf 'root\nroot\n' | passwd root >/dev/null 2>&1
 uci set system.@system[0].hostname='B860H-Ani'
@@ -58,6 +49,39 @@ uci set dhcp.lan.start='100'
 uci set dhcp.lan.limit='150'
 uci set dhcp.lan.leasetime='12h'
 uci set dhcp.lan.dhcpv4='server'
+
+# --- IP tetap Ani (2026-12-20): 26 reservasi DHCP + blokir IP baru ---
+# dynamicdhcp=0: hanya MAC terdaftar yang dapat IP. .116/.160 ada di
+# whitelist firewall tapi tanpa reservasi (MAC belum diketahui).
+# Perangkat baru hanya ditambah bila Ani mengirim MAC-nya.
+uci set dhcp.lan.dynamicdhcp='0'
+while uci -q delete dhcp.@host[0]; do :; done
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:61:26:f7'; uci set dhcp.@host[-1].ip='192.168.0.100'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='ca:ee:a6:03:4c:fb'; uci set dhcp.@host[-1].ip='192.168.0.108'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:61:2c:75'; uci set dhcp.@host[-1].ip='192.168.0.114'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='52:37:12:ce:b7:f8'; uci set dhcp.@host[-1].ip='192.168.0.115'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='ca:ee:a6:0b:35:f5'; uci set dhcp.@host[-1].ip='192.168.0.120'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:5b:2f:a7'; uci set dhcp.@host[-1].ip='192.168.0.131'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='ca:ee:a6:01:26:f7'; uci set dhcp.@host[-1].ip='192.168.0.132'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='d8:32:14:21:2a:31'; uci set dhcp.@host[-1].ip='192.168.0.138'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='8e:2d:21:dc:ac:d9'; uci set dhcp.@host[-1].ip='192.168.0.139'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='32:e3:11:8a:8c:2f'; uci set dhcp.@host[-1].ip='192.168.0.154'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='42:d0:a7:c0:61:bb'; uci set dhcp.@host[-1].ip='192.168.0.155'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='ca:ee:a6:04:46:2b'; uci set dhcp.@host[-1].ip='192.168.0.161'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='00:30:0d:ae:3c:f3'; uci set dhcp.@host[-1].ip='192.168.0.172'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:62:06:fb'; uci set dhcp.@host[-1].ip='192.168.0.177'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:61:26:bd'; uci set dhcp.@host[-1].ip='192.168.0.192'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='40:ee:15:c0:24:57'; uci set dhcp.@host[-1].ip='192.168.0.194'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:5b:35:f5'; uci set dhcp.@host[-1].ip='192.168.0.203'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:46:e5:5f'; uci set dhcp.@host[-1].ip='192.168.0.208'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='14:75:90:7d:4c:8e'; uci set dhcp.@host[-1].ip='192.168.0.216'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='9c:21:6a:4c:cf:72'; uci set dhcp.@host[-1].ip='192.168.0.218'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:44:46:2c'; uci set dhcp.@host[-1].ip='192.168.0.220'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='ca:ee:a6:01:26:bd'; uci set dhcp.@host[-1].ip='192.168.0.224'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:63:4c:fb'; uci set dhcp.@host[-1].ip='192.168.0.226'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:61:25:7d'; uci set dhcp.@host[-1].ip='192.168.0.229'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='c8:ee:a6:4a:5e:c7'; uci set dhcp.@host[-1].ip='192.168.0.231'
+uci add dhcp host >/dev/null; uci set dhcp.@host[-1].mac='9e:9a:45:9b:7d:88'; uci set dhcp.@host[-1].ip='192.168.0.239'
 
 # --- WAN lewat USB ---
 # Modem USB mode RNDIS/HiLink tampil sebagai usb0 (DHCP client).

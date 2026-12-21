@@ -1,10 +1,9 @@
 # Varian ani: berbasis konfigurasi sebelum peniruan Mutiara-Wrt (8990873),
 # dipangkas seringan mungkin. Tanpa sing-box/OpenVPN.
 # Tailscale untuk manajemen jarak jauh Muse lewat tailnet pribadi Ani.
-# WiFi AP internal rtl8189es aktif (overlay b860h-wifi), SSID B860H-WiFi.
-# LuCI tema Bootstrap sebagai default (ringan); Argon tetap terpasang,
-# bisa diganti Ani di LuCI. OpenClash & AdGuard Home terpasang tetapi
-# tidak autostart (disabled di 99-z-ani) agar boot/LuCI ringan.
+# WiFi internal OFF default (AP via WR200N); driver/script tetap ada.
+# LuCI tema Argon sebagai default. AdGuard Home dan OpenClash/xray-core
+# DIHAPUS (2026-12-21, permintaan Ani: firmware ringan).
 luci
 luci-ssl
 luci-theme-bootstrap
@@ -19,15 +18,11 @@ iwinfo
 wireless-regdb
 wpad-mbedtls
 hostapd-utils
-luci-app-openclash
-xray-core
 dnsmasq-full
 bash
 curl
 ca-bundle
 unzip
-adguardhome
-luci-app-adguardhome
 nlbwmon
 luci-app-nlbwmon
 vnstat2

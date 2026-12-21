@@ -1,0 +1,18 @@
+# Whitelist 28 IP Ani (2026-12-20): dari br-lan hanya IP terdaftar
+# yang boleh lewat; IP lain di-drop termasuk IP statis manual.
+# .116 dan .160 ikut whitelist (reservasi DHCP belum ada, MAC belum
+# diketahui). DHCP (udp/67) tetap diizinkan agar 26 MAC terdaftar
+# bisa menerima reservasi IP-nya; dynamicdhcp=0 menolak MAC lain.
+# Hapus blokir: rm file ini + fw4 reload + dynamicdhcp=1.
+define ip_ani = { 192.168.0.100, 192.168.0.108, 192.168.0.114, 192.168.0.115, 192.168.0.116, 192.168.0.120, 192.168.0.131, 192.168.0.132, 192.168.0.138, 192.168.0.139, 192.168.0.154, 192.168.0.155, 192.168.0.160, 192.168.0.161, 192.168.0.172, 192.168.0.177, 192.168.0.192, 192.168.0.194, 192.168.0.203, 192.168.0.208, 192.168.0.216, 192.168.0.218, 192.168.0.220, 192.168.0.224, 192.168.0.226, 192.168.0.229, 192.168.0.231, 192.168.0.239 }
+
+chain ani_pre_forward {
+	type filter hook forward priority -1; policy accept;
+	iifname "br-lan" ip saddr != $ip_ani drop
+}
+
+chain ani_pre_input {
+	type filter hook input priority -1; policy accept;
+	iifname "br-lan" udp dport 67 accept
+	iifname "br-lan" ip saddr != $ip_ani drop
+}
